@@ -112,4 +112,18 @@ describe('POST /api/ai/test stored key reuse', () => {
       { provider: 'openai_compatible', apiKey: 'new-key', baseUrl: 'https://1.1.1.1/v1' },
     ])
   })
+
+  it('accepts meta_muse with a fresh key and no base_url', async () => {
+    const res = await post({ provider: 'meta_muse', model: 'muse-wonder-1.0', api_key: 'meta-key' })
+    expect(res.status).toBe(200)
+    expect(h.validateCalls).toEqual([
+      { provider: 'meta_muse', apiKey: 'meta-key', baseUrl: null },
+    ])
+  })
+
+  it('never sends the stored key to meta_muse', async () => {
+    const res = await post({ provider: 'meta_muse', model: 'muse-spark-1.3' })
+    expect(res.status).toBe(400)
+    expect(h.validateCalls).toHaveLength(0)
+  })
 })
