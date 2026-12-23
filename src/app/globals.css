@@ -164,9 +164,9 @@ html[data-mode="light"] {
  * dark surfaces; gold carries focus rings, charts, and sidebar marks. */
 :root,
 html[data-theme="almaz"] {
-  --primary: oklch(0.42 0.155 276);
+  --primary: oklch(0.34 0.14 276);
   --primary-foreground: oklch(0.99 0.004 85);
-  --primary-hover: oklch(0.49 0.16 276);
+  --primary-hover: oklch(0.42 0.155 276);
   --primary-soft: oklch(0.7 0.13 78 / 0.16);
   --primary-soft-2: oklch(0.7 0.13 78 / 0.26);
   --ring: oklch(0.7 0.13 78);
@@ -178,13 +178,14 @@ html[data-theme="almaz"] {
 }
 
 
-/* Dark mode lifts the Almaz navy so primary text/buttons stay readable
- * on the deep-navy surfaces; gold accents are unchanged. */
+/* Dark mode flips primary to the logo gold (navy text on gold buttons,
+ * gold links/active states on deep navy) so both brand colors carry
+ * the interface; light mode keeps navy primary with gold accents. */
 :root:not([data-mode="light"]),
 html[data-mode="dark"][data-theme="almaz"] {
-  --primary: oklch(0.64 0.135 276);
-  --primary-foreground: oklch(0.2 0.07 276);
-  --primary-hover: oklch(0.7 0.13 276);
+  --primary: oklch(0.72 0.13 78);
+  --primary-foreground: oklch(0.24 0.08 276);
+  --primary-hover: oklch(0.78 0.125 78);
 }
 
 html[data-theme="violet"] {
