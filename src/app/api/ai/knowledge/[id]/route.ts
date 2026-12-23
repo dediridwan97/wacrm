@@ -8,6 +8,7 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 import { loadEmbeddingsKey } from '@/lib/ai/config'
 import { ingestDocument, type IngestResult } from '@/lib/ai/knowledge'
 import { AiError } from '@/lib/ai/types'
+import { normalizeKnowledgeCategory, parseOptionalDate } from '@/lib/ai/knowledge-import'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -23,7 +24,7 @@ export async function GET(_request: Request, { params }: Params) {
     const { id } = await params
     const { data, error } = await supabase
       .from('ai_knowledge_documents')
-      .select('id, title, content, updated_at')
+      .select('id, title, content, updated_at, category, is_active, valid_from, valid_until, source_type, source_name')
       .eq('account_id', accountId)
       .eq('id', id)
       .maybeSingle()
@@ -52,7 +53,8 @@ export async function PATCH(request: Request, { params }: Params) {
     const body = await request.json().catch(() => null)
     const title = typeof body?.title === 'string' ? body.title.trim() : undefined
     const content = typeof body?.content === 'string' ? body.content.trim() : undefined
-    if (title === undefined && content === undefined) {
+    const hasMeta = ['category','is_active','valid_from','valid_until','source_name','source_type'].some((k) => k in (body ?? {}))
+    if (title === undefined && content === undefined && !hasMeta) {
       return NextResponse.json({ error: t('ai.knowledge.nothingToUpdate') }, { status: 400 })
     }
     if (title !== undefined && !title) {
@@ -62,9 +64,20 @@ export async function PATCH(request: Request, { params }: Params) {
       return NextResponse.json({ error: t('ai.knowledge.contentEmpty') }, { status: 400 })
     }
 
-    const update: Record<string, string> = {}
+    const update: Record<string, unknown> = {}
     if (title !== undefined) update.title = title
     if (content !== undefined) update.content = content
+    if ('category' in (body ?? {})) update.category = normalizeKnowledgeCategory(body.category)
+    if ('is_active' in (body ?? {})) update.is_active = body.is_active === true
+    if ('source_name' in (body ?? {})) update.source_name = typeof body.source_name === 'string' ? body.source_name.slice(0,1000) : null
+    if ('source_type' in (body ?? {})) update.source_type = ['file','pdf','website'].includes(body.source_type) ? body.source_type : 'manual'
+    for (const k of ['valid_from','valid_until'] as const) {
+      if (k in (body ?? {})) {
+        const parsed = parseOptionalDate(body[k])
+        if (parsed === undefined) return NextResponse.json({ error: t('ai.knowledge.nothingToUpdate') }, { status: 400 })
+        update[k] = parsed
+      }
+    }
 
     const { data: updated, error } = await supabase
       .from('ai_knowledge_documents')

@@ -8,6 +8,7 @@ import { checkRateLimit, rateLimitResponse, RATE_LIMITS } from '@/lib/rate-limit
 import { loadEmbeddingsKey } from '@/lib/ai/config'
 import { ingestDocument, type IngestResult } from '@/lib/ai/knowledge'
 import { AiError } from '@/lib/ai/types'
+import { normalizeKnowledgeCategory, parseOptionalDate } from '@/lib/ai/knowledge-import'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('Api')
@@ -22,7 +23,7 @@ export async function GET() {
     const { supabase, accountId } = await getCurrentAccount()
     const { data, error } = await supabase
       .from('ai_knowledge_documents')
-      .select('id, title, updated_at')
+      .select('id, title, updated_at, category, is_active, valid_from, valid_until, source_type, source_name')
       .eq('account_id', accountId)
       .order('updated_at', { ascending: false })
     if (error) {
@@ -53,6 +54,12 @@ export async function POST(request: Request) {
     const body = await request.json().catch(() => null)
     const title = typeof body?.title === 'string' ? body.title.trim() : ''
     const content = typeof body?.content === 'string' ? body.content.trim() : ''
+    const validFrom = parseOptionalDate(body?.valid_from)
+    const validUntil = parseOptionalDate(body?.valid_until)
+    if (validFrom === undefined || validUntil === undefined ||
+        (validFrom && validUntil && validUntil <= validFrom)) {
+      return NextResponse.json({ error: t('ai.knowledge.titleContentRequired') }, { status: 400 })
+    }
     if (!title || !content) {
       return NextResponse.json(
         { error: t('ai.knowledge.titleContentRequired') },
@@ -62,7 +69,14 @@ export async function POST(request: Request) {
 
     const { data: doc, error } = await supabase
       .from('ai_knowledge_documents')
-      .insert({ account_id: accountId, created_by: userId, title, content })
+      .insert({
+        account_id: accountId, created_by: userId, title, content,
+        category: normalizeKnowledgeCategory(body?.category),
+        is_active: body?.is_active !== false,
+        valid_from: validFrom, valid_until: validUntil,
+        source_type: ['file','pdf','website'].includes(body?.source_type) ? body.source_type : 'manual',
+        source_name: typeof body?.source_name === 'string' ? body.source_name.slice(0, 1000) : null,
+      })
       .select('id')
       .single()
     if (error || !doc) {

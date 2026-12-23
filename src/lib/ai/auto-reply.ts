@@ -7,6 +7,9 @@ import { buildSystemPrompt } from './defaults'
 import { buildHandoffSummary } from './handoff'
 import { logAiUsage } from './usage'
 import { latestUserMessage } from './query'
+import { buildLeadAnalysisPrompt, parseLeadIntelligence, routePersona, type AiPersona } from './lead-intelligence'
+import { applyLeadIntelligence } from './lead-actions'
+import type { AiConfig, ChatMessage } from './types'
 import {
   engineSendText,
   loadAccountMetaCredentials,
@@ -130,10 +133,13 @@ export async function dispatchInboundToAiReply(
       latestUserMessage(messages),
     )
 
+    const persona = routePersona(messages)
+    const personaPrompt = persona === 'sales' ? config.salesSystemPrompt : config.csSystemPrompt
     const systemPrompt = buildSystemPrompt({
-      userPrompt: config.systemPrompt,
+      userPrompt: [config.systemPrompt, personaPrompt].filter(Boolean).join('\n\n') || null,
       mode: 'auto_reply',
       knowledge,
+      persona,
     })
 
     const { text, handoff, usage } = await generateReply({
@@ -181,6 +187,7 @@ export async function dispatchInboundToAiReply(
           .eq('id', conversationId)
           .is('assigned_agent_id', null)
       }
+      await analyzeLeadBestEffort(db, { accountId, conversationId, contactId, configOwnerUserId, config, messages, persona, handedOff: true })
       return
     }
 
@@ -220,6 +227,11 @@ export async function dispatchInboundToAiReply(
       contactId,
       text,
       aiGenerated: true,
+    })
+    await analyzeLeadBestEffort(db, {
+      accountId, conversationId, contactId, configOwnerUserId, config,
+      messages: [...messages, { role: 'assistant', content: text }],
+      persona, handedOff: false,
     })
   } catch (err) {
     console.error('[ai auto-reply] dispatch failed:', err)
@@ -264,5 +276,39 @@ async function showTypingIndicator(
     })
   } catch (err) {
     console.warn('[ai auto-reply] typing indicator failed (continuing):', err)
+  }
+}
+
+/** Second, internal-only model call. Never throws, never messages the customer. */
+async function analyzeLeadBestEffort(
+  db: ReturnType<typeof supabaseAdmin>,
+  args: {
+    accountId: string; conversationId: string; contactId: string
+    configOwnerUserId: string; config: AiConfig; messages: ChatMessage[]
+    persona: AiPersona; handedOff: boolean
+  },
+): Promise<void> {
+  if (!args.config.leadIntelligenceEnabled) return
+  try {
+    const { text, usage } = await generateReply({
+      config: args.config,
+      systemPrompt: buildLeadAnalysisPrompt(args.persona),
+      messages: args.messages,
+    })
+    void logAiUsage(db, {
+      accountId: args.accountId, conversationId: args.conversationId,
+      mode: 'lead_analysis', provider: args.config.provider,
+      model: args.config.model, usage,
+    })
+    const intel = parseLeadIntelligence(text, args.persona)
+    if (!intel) return
+    await applyLeadIntelligence(db, {
+      accountId: args.accountId, conversationId: args.conversationId,
+      contactId: args.contactId, ownerUserId: args.configOwnerUserId,
+      intel, dealThreshold: args.config.aiDealThreshold,
+      handoffReason: args.handedOff ? (intel.handoffReason ?? 'AI handed off to a human') : intel.handoffReason,
+    })
+  } catch (err) {
+    console.error('[ai lead-intelligence] analysis failed (reply unaffected):', err)
   }
 }

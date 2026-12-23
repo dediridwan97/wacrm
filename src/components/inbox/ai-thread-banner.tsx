@@ -14,6 +14,10 @@ interface AiThreadBannerProps {
   disabled: boolean;
   /** `conversations.ai_handoff_summary` — note the bot left on handoff. */
   handoffSummary?: string | null;
+  leadScore?: number | null;
+  leadSummary?: string | null;
+  nextAction?: string | null;
+  persona?: 'cs' | 'sales' | null;
   /** Current assignee; when a human owns the thread the bot won't run,
    *  so the "AI active" banner is suppressed. */
   assignedAgentId?: string | null;
@@ -40,6 +44,10 @@ export function AiThreadBanner({
   conversationId,
   disabled,
   handoffSummary,
+  leadScore,
+  leadSummary,
+  nextAction,
+  persona,
   assignedAgentId,
   currentUserId,
   onChange,
@@ -114,6 +122,13 @@ export function AiThreadBanner({
               {handoffSummary}
             </p>
           )}
+          {leadScore != null && (
+            <p className="truncate text-muted-foreground" title={leadSummary ?? undefined}>
+              {t('leadScore', { score: leadScore, persona: persona ?? 'cs' })}
+              {leadSummary ? ` — ${leadSummary}` : ''}
+              {nextAction ? ` · ${t('nextAction')}: ${nextAction}` : ''}
+            </p>
+          )}
         </div>
         <BannerButton onClick={() => toggle(false)} busy={busy} icon={Undo2}>
           {t("resume")}
@@ -132,6 +147,7 @@ export function AiThreadBanner({
         <Sparkles className="h-3.5 w-3.5 flex-shrink-0 text-primary" />
         <span className="truncate font-medium text-foreground">
           {t("activeText")}
+          {leadScore != null && ` · ${t('leadScore', { score: leadScore, persona: persona ?? 'cs' })}`}
         </span>
       </div>
       <BannerButton onClick={() => toggle(true)} busy={busy} icon={Hand}>

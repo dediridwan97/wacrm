@@ -19,6 +19,15 @@ const CHUNK_DELETE_BATCH = 100
 interface MatchRow {
   id: string
   content: string
+  title?: string | null
+  category?: string | null
+  source_name?: string | null
+}
+
+export function formatKnowledgeExcerpt(row: MatchRow): string {
+  const source = [row.title, row.category ? `kategori: ${row.category}` : null, row.source_name]
+    .filter(Boolean).join(' | ')
+  return source ? `[Sumber: ${source}]\n${row.content}` : row.content
 }
 
 /**
@@ -124,7 +133,7 @@ export async function retrieveKnowledge(
           p_match_count: k,
         })
         if (!error && Array.isArray(data)) {
-          for (const row of data as MatchRow[]) picked.set(row.id, row.content)
+          for (const row of data as MatchRow[]) picked.set(row.id, formatKnowledgeExcerpt(row))
         }
       }
     } catch (err) {
@@ -143,7 +152,7 @@ export async function retrieveKnowledge(
       if (!error && Array.isArray(data)) {
         for (const row of data as MatchRow[]) {
           if (picked.size >= k) break
-          if (!picked.has(row.id)) picked.set(row.id, row.content)
+          if (!picked.has(row.id)) picked.set(row.id, formatKnowledgeExcerpt(row))
         }
       }
     } catch (err) {

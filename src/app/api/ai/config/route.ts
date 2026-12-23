@@ -36,7 +36,7 @@ export async function GET() {
       // `api_key` is selected only to derive `has_key` — it is stripped
       // out below and never returned to the client.
       .select(
-        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, api_key, embeddings_api_key',
+        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, api_key, embeddings_api_key, cs_system_prompt, sales_system_prompt, lead_intelligence_enabled, ai_deal_threshold',
       )
       .eq('account_id', accountId)
       .maybeSingle()
@@ -97,6 +97,12 @@ export async function POST(request: Request) {
       typeof body.system_prompt === 'string' && body.system_prompt.trim()
         ? body.system_prompt.trim()
         : null
+    const csSystemPrompt = typeof body.cs_system_prompt === 'string' && body.cs_system_prompt.trim() ? body.cs_system_prompt.trim() : null
+    const salesSystemPrompt = typeof body.sales_system_prompt === 'string' && body.sales_system_prompt.trim() ? body.sales_system_prompt.trim() : null
+    const leadIntelligenceEnabled = body.lead_intelligence_enabled !== false
+    let aiDealThreshold = Number(body.ai_deal_threshold)
+    if (!Number.isFinite(aiDealThreshold)) aiDealThreshold = 70
+    aiDealThreshold = Math.min(100, Math.max(0, Math.floor(aiDealThreshold)))
     const isActive = body.is_active === true
     const autoReplyEnabled = body.auto_reply_enabled === true
 
@@ -193,6 +199,10 @@ export async function POST(request: Request) {
           autoReplyMaxPerConversation: maxPer,
           handoffAgentId: null,
           embeddingsApiKey: null,
+          csSystemPrompt: null,
+          salesSystemPrompt: null,
+          leadIntelligenceEnabled: true,
+          aiDealThreshold: 70,
         })
       } catch (err) {
         if (err instanceof AiError) {
@@ -233,6 +243,10 @@ export async function POST(request: Request) {
       auto_reply_enabled: autoReplyEnabled,
       auto_reply_max_per_conversation: maxPer,
     }
+    if ('cs_system_prompt' in body) shared.cs_system_prompt = csSystemPrompt
+    if ('sales_system_prompt' in body) shared.sales_system_prompt = salesSystemPrompt
+    if ('lead_intelligence_enabled' in body) shared.lead_intelligence_enabled = leadIntelligenceEnabled
+    if ('ai_deal_threshold' in body) shared.ai_deal_threshold = aiDealThreshold
     // Only touch the handoff target when the form actually sent the field,
     // so a partial save (e.g. flipping a toggle) doesn't wipe it.
     if (handoffProvided) shared.handoff_agent_id = handoffAgentId

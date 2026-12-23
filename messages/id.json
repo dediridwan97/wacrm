@@ -555,7 +555,9 @@
       "tookOver": "Anda telah mengambil alih obrolan ini.",
       "resumed": "AI dilanjutkan.",
       "updateError": "Tidak dapat memperbarui asisten AI.",
-      "networkError": "Tidak dapat menghubungi server."
+      "networkError": "Tidak dapat menghubungi server.",
+      "leadScore": "{persona} · lead {score}/100",
+      "nextAction": "Berikutnya"
     }
   },
   "PhoneCountrySelect": {
@@ -2251,7 +2253,15 @@
       "providerOpenAiCompatible": "API yang kompatibel dengan OpenAI",
       "baseUrl": "URL Dasar",
       "baseUrlHint": "URL Dasar untuk API yang kompatibel dengan OpenAI, misalnya https://api.groq.com/openai/v1. /chat/completions ditambahkan secara otomatis kecuali Anda menyertakan jalur itu sendiri.",
-      "missingBaseUrl": "Masukkan URL Dasar untuk API yang kompatibel dengan OpenAI."
+      "missingBaseUrl": "Masukkan URL Dasar untuk API yang kompatibel dengan OpenAI.",
+      "csPersona": "Instruksi persona CS",
+      "csPersonaPlaceholder": "mis. Selesaikan masalah dulu, jelaskan syarat dokumen dengan jelas, jangan memaksa penjualan.",
+      "salesPersona": "Instruksi persona Sales",
+      "salesPersonaPlaceholder": "mis. Kualifikasi rencana berangkat, jumlah pax, kota asal, dan budget dengan santun; ajak ke langkah berikutnya.",
+      "leadIntelligence": "Lead intelligence",
+      "leadIntelligenceDesc": "Setelah balasan otomatis, analisis intent dan skor lead, beri tag kontak, dan buat/perbarui deal terbuka untuk lead sales yang memenuhi syarat. Memakai satu panggilan model tambahan.",
+      "dealThreshold": "Ambang pembuatan deal",
+      "dealThresholdDesc": "Skor lead minimum (0-100) agar AI membuat deal terbuka. Nilai deal tetap 0 sampai diatur manusia."
     },
     "aiKnowledge": {
       "loadFailed": "Gagal memuat basis pengetahuan",
@@ -2282,7 +2292,27 @@
       "reindexTooltip": "Sematkan ulang semua dokumen (mis. setelah menambahkan kunci embeddings)",
       "editDoc": "Ubah",
       "deleteDoc": "Hapus",
-      "loading": "Memuat…"
+      "loading": "Memuat…",
+      "category": "Kategori",
+      "category_product": "Produk",
+      "category_faq": "FAQ",
+      "category_policy": "Kebijakan",
+      "category_general": "Umum",
+      "active": "Aktif (boleh dipakai AI)",
+      "inactive": "nonaktif",
+      "validFrom": "Berlaku dari",
+      "validUntil": "Berlaku sampai",
+      "source": "Sumber",
+      "importFile": "Import file",
+      "importFailed": "File tidak dapat diimport. Gunakan .txt, .md, .csv, atau .json maks. 2 MB.",
+      "importPdf": "Import PDF",
+      "importPdfFailed": "PDF tidak dapat diimport. Gunakan PDF berbasis teks maks. 10 MB; PDF hasil scan butuh OCR yang belum didukung.",
+      "importWebsite": "Import website",
+      "importWebsiteFailed": "Halaman website itu tidak dapat diimport.",
+      "websiteUrlPlaceholder": "https://contoh.com/halaman-produk",
+      "importWebsiteHint": "Mengimport satu halaman website publik (bukan seluruh situs). Tinjau teks hasil ekstrak sebelum disimpan.",
+      "importPreviewReady": "Import siap — tinjau teksnya, lalu simpan dokumen.",
+      "importDuplicate": "Dokumen dari sumber ini sudah ada: {title}. Menyimpan akan membuat dokumen lain."
     },
     "quickReplies": {
       "nameRequired": "Beri nama pada balasan cepat.",
@@ -2936,7 +2966,18 @@
         "saveDocFailed": "Gagal menyimpan dokumen",
         "savedIndexFailed": "Disimpan, tetapi pengindeksan semantik gagal ({message}). Pencarian leksikal tetap berfungsi; gunakan Indeks Ulang untuk mencoba lagi.",
         "savedNotIndexed": "Disimpan, tetapi pengindeksan gagal ({message}). Dokumen belum dapat dicari; gunakan Indeks Ulang untuk mencoba lagi.",
-        "savedKeywordOnly": "Disimpan hanya dengan pencarian kata kunci — kunci embeddings Anda tidak dapat didekripsi (periksa ENCRYPTION_KEY, lalu masukkan kembali kuncinya)."
+        "savedKeywordOnly": "Disimpan hanya dengan pencarian kata kunci — kunci embeddings Anda tidak dapat didekripsi (periksa ENCRYPTION_KEY, lalu masukkan kembali kuncinya).",
+        "importFileRequired": "File PDF wajib dipilih",
+        "importInvalidUrl": "URL itu tidak valid. Gunakan URL halaman publik http(s).",
+        "importBlockedUrl": "URL itu menunjuk alamat non-publik dan tidak dapat diimport.",
+        "importFetchFailed": "Halaman tidak dapat diambil. Periksa URL lalu coba lagi.",
+        "importTooLarge": "Halaman terlalu besar untuk diimport (maks. 3 MB).",
+        "importUnsupportedContent": "URL itu bukan halaman web (HTML/teks). Untuk PDF, gunakan Import PDF.",
+        "importEmptyContent": "Tidak ada teks terbaca di halaman itu. Mungkin halamannya butuh JavaScript; tempel teksnya secara manual.",
+        "importPdfTooLarge": "PDF terlalu besar (maks. 10 MB).",
+        "importPdfInvalid": "File itu bukan PDF yang dapat dibaca.",
+        "importPdfEncrypted": "PDF itu dilindungi kata sandi. Hapus kata sandinya lalu coba lagi.",
+        "importPdfNoText": "Tidak ada teks di PDF itu. PDF hasil scan/gambar butuh OCR yang belum didukung."
       }
     },
     "automations": {

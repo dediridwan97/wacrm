@@ -555,7 +555,9 @@
       "tookOver": "You’ve taken over this chat.",
       "resumed": "AI resumed.",
       "updateError": "Couldn’t update the AI assistant.",
-      "networkError": "Couldn’t reach the server."
+      "networkError": "Couldn’t reach the server.",
+      "leadScore": "{persona} · lead {score}/100",
+      "nextAction": "Next"
     }
   },
   "PhoneCountrySelect": {
@@ -2251,7 +2253,15 @@
       "providerOpenAiCompatible": "OpenAI-compatible API",
       "baseUrl": "Base URL",
       "baseUrlHint": "Base URL for the OpenAI-compatible API, for example https://api.groq.com/openai/v1. /chat/completions is added automatically unless you include that path yourself.",
-      "missingBaseUrl": "Enter the Base URL for the OpenAI-compatible API."
+      "missingBaseUrl": "Enter the Base URL for the OpenAI-compatible API.",
+      "csPersona": "CS persona instructions",
+      "csPersonaPlaceholder": "e.g. Resolve problems first, explain document requirements clearly, never push a sale.",
+      "salesPersona": "Sales persona instructions",
+      "salesPersonaPlaceholder": "e.g. Qualify departure plan, pax, origin city and budget gently; invite the next step.",
+      "leadIntelligence": "Lead intelligence",
+      "leadIntelligenceDesc": "After auto-replies, analyse intent and lead score, tag the contact, and create/update an open deal for qualified sales leads. Uses one extra model call.",
+      "dealThreshold": "Deal creation threshold",
+      "dealThresholdDesc": "Minimum lead score (0-100) for the AI to create an open deal. Deal value stays 0 until a human sets it."
     },
     "aiKnowledge": {
       "loadFailed": "Failed to load knowledge base",
@@ -2282,7 +2292,27 @@
       "reindexTooltip": "Re-embed all documents (e.g. after adding an embeddings key)",
       "editDoc": "Edit",
       "deleteDoc": "Delete",
-      "loading": "Loading…"
+      "loading": "Loading…",
+      "category": "Category",
+      "category_product": "Product",
+      "category_faq": "FAQ",
+      "category_policy": "Policy",
+      "category_general": "General",
+      "active": "Active (AI may use it)",
+      "inactive": "inactive",
+      "validFrom": "Valid from",
+      "validUntil": "Valid until",
+      "source": "Source",
+      "importFile": "Import file",
+      "importFailed": "Could not import that file. Use .txt, .md, .csv or .json up to 2 MB.",
+      "importPdf": "Import PDF",
+      "importPdfFailed": "Could not import that PDF. Use a text-based PDF up to 10 MB; scanned PDFs need OCR, which is not supported yet.",
+      "importWebsite": "Import website",
+      "importWebsiteFailed": "Could not import that web page.",
+      "websiteUrlPlaceholder": "https://example.com/product-page",
+      "importWebsiteHint": "Imports one public web page (not the whole site). You review the extracted text before saving.",
+      "importPreviewReady": "Import ready — review the text, then save the document.",
+      "importDuplicate": "A document from this source already exists: {title}. Saving will create another document."
     },
     "quickReplies": {
       "nameRequired": "Give the quick reply a name.",
@@ -2936,7 +2966,18 @@
         "saveDocFailed": "Failed to save document",
         "savedIndexFailed": "Saved, but semantic indexing failed ({message}). Lexical search still works; use Reindex to retry.",
         "savedNotIndexed": "Saved, but indexing failed ({message}). The document is not searchable yet; use Reindex to retry.",
-        "savedKeywordOnly": "Saved with keyword search only — your embeddings key could not be decrypted (check ENCRYPTION_KEY, then re-enter the key)."
+        "savedKeywordOnly": "Saved with keyword search only — your embeddings key could not be decrypted (check ENCRYPTION_KEY, then re-enter the key).",
+        "importFileRequired": "A PDF file is required",
+        "importInvalidUrl": "That URL is not valid. Use a public http(s) page URL.",
+        "importBlockedUrl": "That URL points to a non-public address and cannot be imported.",
+        "importFetchFailed": "The page could not be fetched. Check the URL and try again.",
+        "importTooLarge": "The page is too large to import (max 3 MB).",
+        "importUnsupportedContent": "That URL does not return a web page (HTML/text). For PDFs, use Import PDF.",
+        "importEmptyContent": "No readable text was found on that page. It may need JavaScript to render; paste the text manually instead.",
+        "importPdfTooLarge": "The PDF is too large (max 10 MB).",
+        "importPdfInvalid": "That file is not a readable PDF.",
+        "importPdfEncrypted": "That PDF is password-protected. Remove the password and try again.",
+        "importPdfNoText": "No text was found in that PDF. Scanned/image PDFs need OCR, which is not supported yet."
       }
     },
     "automations": {

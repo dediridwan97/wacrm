@@ -15,11 +15,12 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { useTranslations } from 'next-intl';
+import { parseKnowledgeImport, KNOWLEDGE_CATEGORIES } from '@/lib/ai/knowledge-import';
 
 interface DocSummary {
-  id: string;
-  title: string;
-  updated_at: string;
+  id: string; title: string; updated_at: string;
+  category?: string; is_active?: boolean; valid_until?: string | null;
+  source_type?: string; source_name?: string | null;
 }
 
 /** Editor target: 'new' when creating, a doc id when editing, null when closed. */
@@ -39,6 +40,14 @@ export function AiKnowledgeCard({
   const [editing, setEditing] = useState<EditTarget>(null);
   const [title, setTitle] = useState('');
   const [content, setContent] = useState('');
+  const [category, setCategory] = useState('general');
+  const [isActive, setIsActive] = useState(true);
+  const [validFrom, setValidFrom] = useState('');
+  const [validUntil, setValidUntil] = useState('');
+  const [sourceName, setSourceName] = useState<string | null>(null);
+  const [sourceType, setSourceType] = useState<'manual' | 'file' | 'pdf' | 'website'>('manual');
+  const [websiteUrl, setWebsiteUrl] = useState('');
+  const [importing, setImporting] = useState<'pdf' | 'website' | null>(null);
   const [saving, setSaving] = useState(false);
   const [reindexing, setReindexing] = useState(false);
   const loadedAccountIdRef = useRef<string | null>(null);
@@ -64,10 +73,49 @@ export function AiKnowledgeCard({
     void fetchDocs();
   }, [accountId, fetchDocs]);
 
-  const openNew = () => {
-    setEditing('new');
-    setTitle('');
-    setContent('');
+  const resetMeta = () => { setCategory('general'); setIsActive(true); setValidFrom(''); setValidUntil(''); setSourceName(null); setSourceType('manual'); };
+  const openNew = () => { setEditing('new'); setTitle(''); setContent(''); resetMeta(); };
+  const importFile = async (file: File) => {
+    try {
+      if (file.size > 2_000_000) throw new Error('too_large');
+      const parsed = parseKnowledgeImport(file.name, await file.text());
+      setEditing('new'); setTitle(parsed.title); setContent(parsed.content);
+      resetMeta(); setCategory('product'); setSourceType('file'); setSourceName(file.name);
+    } catch { toast.error(t('importFailed')); }
+  };
+
+  const applyImportPreview = (data: { title?: string; content?: string; source_type?: string; source_name?: string; duplicate?: { title?: string } | null }) => {
+    setEditing('new'); setTitle(data.title ?? ''); setContent(data.content ?? '');
+    resetMeta(); setCategory('product');
+    setSourceType(data.source_type === 'pdf' ? 'pdf' : 'website');
+    setSourceName(data.source_name ?? null);
+    toast.success(t('importPreviewReady'));
+    if (data.duplicate) toast.warning(t('importDuplicate', { title: data.duplicate.title ?? '' }));
+  };
+  const importPdf = async (file: File) => {
+    if (file.size > 10_000_000) { toast.error(t('importPdfFailed')); return; }
+    setImporting('pdf');
+    try {
+      const form = new FormData(); form.append('file', file);
+      const res = await fetch('/api/ai/knowledge/import', { method: 'POST', body: form });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { toast.error(data.error ?? t('importPdfFailed')); return; }
+      applyImportPreview(data);
+    } catch { toast.error(t('importPdfFailed')); } finally { setImporting(null); }
+  };
+  const importWebsite = async () => {
+    if (!websiteUrl.trim()) return;
+    setImporting('website');
+    try {
+      const res = await fetch('/api/ai/knowledge/import', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ url: websiteUrl.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) { toast.error(data.error ?? t('importWebsiteFailed')); return; }
+      setWebsiteUrl('');
+      applyImportPreview(data);
+    } catch { toast.error(t('importWebsiteFailed')); } finally { setImporting(null); }
   };
 
   const openEdit = async (id: string) => {
@@ -81,16 +129,18 @@ export function AiKnowledgeCard({
       setEditing(id);
       setTitle(data.title ?? '');
       setContent(data.content ?? '');
+      setCategory(data.category ?? 'general');
+      setIsActive(data.is_active !== false);
+      setValidFrom(data.valid_from ? String(data.valid_from).slice(0, 10) : '');
+      setValidUntil(data.valid_until ? String(data.valid_until).slice(0, 10) : '');
+      setSourceName(data.source_name ?? null);
+      setSourceType(['file','pdf','website'].includes(data.source_type) ? data.source_type : 'manual');
     } catch {
       toast.error(t('openFailed'));
     }
   };
 
-  const cancelEdit = () => {
-    setEditing(null);
-    setTitle('');
-    setContent('');
-  };
+  const cancelEdit = () => { setEditing(null); setTitle(''); setContent(''); resetMeta(); };
 
   const save = async () => {
     if (!title.trim() || !content.trim()) {
@@ -105,7 +155,13 @@ export function AiKnowledgeCard({
         {
           method: isNew ? 'POST' : 'PATCH',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ title: title.trim(), content: content.trim() }),
+          body: JSON.stringify({
+            title: title.trim(), content: content.trim(), category,
+            is_active: isActive,
+            valid_from: validFrom ? new Date(validFrom).toISOString() : null,
+            valid_until: validUntil ? new Date(validUntil).toISOString() : null,
+            source_type: sourceType, source_name: sourceName,
+          }),
         },
       );
       const data = await res.json();
@@ -210,6 +266,9 @@ export function AiKnowledgeCard({
                   >
                     <span className="min-w-0 truncate text-sm text-foreground">
                       {doc.title}
+                      <span className="ml-2 text-xs text-muted-foreground">
+                        {doc.category ?? 'general'}{doc.is_active === false ? ` · ${t('inactive')}` : ''}{doc.source_name ? ` · ${doc.source_name}` : ''}
+                      </span>
                     </span>
                     {canEdit && (
                       <span className="flex shrink-0 gap-1">
@@ -250,6 +309,20 @@ export function AiKnowledgeCard({
                     disabled={saving}
                   />
                 </div>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  <div className="space-y-2">
+                    <Label htmlFor="kb-category">{t('category')}</Label>
+                    <select id="kb-category" className="h-9 w-full rounded-md border border-border bg-background px-2 text-sm" value={category} onChange={(e) => setCategory(e.target.value)} disabled={saving}>
+                      {KNOWLEDGE_CATEGORIES.map((c) => <option key={c} value={c}>{t(`category_${c}`)}</option>)}
+                    </select>
+                  </div>
+                  <label className="flex items-end gap-2 pb-2 text-sm">
+                    <input type="checkbox" checked={isActive} onChange={(e) => setIsActive(e.target.checked)} disabled={saving} /> {t('active')}
+                  </label>
+                  <div className="space-y-2"><Label htmlFor="kb-valid-from">{t('validFrom')}</Label><Input id="kb-valid-from" type="date" value={validFrom} onChange={(e) => setValidFrom(e.target.value)} disabled={saving} /></div>
+                  <div className="space-y-2"><Label htmlFor="kb-valid-until">{t('validUntil')}</Label><Input id="kb-valid-until" type="date" value={validUntil} onChange={(e) => setValidUntil(e.target.value)} disabled={saving} /></div>
+                </div>
+                {sourceName && <p className="text-xs text-muted-foreground">{t('source')}: {sourceName}</p>}
                 <div className="space-y-2">
                   <Label htmlFor="kb-content">{t('editDocContent')}</Label>
                   <Textarea
@@ -273,10 +346,22 @@ export function AiKnowledgeCard({
               </div>
             ) : (
               canEdit && (
+                <div className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <Button variant="outline" size="sm" onClick={openNew}>
-                    <Plus className="mr-2 h-4 w-4" /> {t('addDoc')}
-                  </Button>
+                  <span className="flex flex-wrap gap-2">
+                    <Button variant="outline" size="sm" onClick={openNew}>
+                      <Plus className="mr-2 h-4 w-4" /> {t('addDoc')}
+                    </Button>
+                    <label className="inline-flex h-8 cursor-pointer items-center rounded-md border border-border px-3 text-sm hover:bg-muted">
+                      {t('importFile')}
+                      <input type="file" accept=".txt,.md,.csv,.json" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) void importFile(f); e.target.value = ''; }} />
+                    </label>
+                    <label className="inline-flex h-8 cursor-pointer items-center rounded-md border border-border px-3 text-sm hover:bg-muted">
+                      {importing === 'pdf' ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
+                      {t('importPdf')}
+                      <input type="file" accept=".pdf,application/pdf" className="hidden" disabled={importing !== null} onChange={(e) => { const f = e.target.files?.[0]; if (f) void importPdf(f); e.target.value = ''; }} />
+                    </label>
+                  </span>
                   {hasEmbeddingsKey && docs.length > 0 && (
                     <Button
                       variant="ghost"
@@ -293,6 +378,15 @@ export function AiKnowledgeCard({
                       {t('reindex')}
                     </Button>
                   )}
+                </div>
+                <div className="flex gap-2">
+                  <Input value={websiteUrl} onChange={(e) => setWebsiteUrl(e.target.value)} placeholder={t('websiteUrlPlaceholder')} disabled={importing !== null} onKeyDown={(e) => { if (e.key === 'Enter') void importWebsite(); }} />
+                  <Button variant="outline" size="sm" className="h-9 shrink-0" onClick={() => void importWebsite()} disabled={importing !== null || !websiteUrl.trim()}>
+                    {importing === 'website' && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
+                    {t('importWebsite')}
+                  </Button>
+                </div>
+                <p className="text-xs text-muted-foreground">{t('importWebsiteHint')}</p>
                 </div>
               )
             )}

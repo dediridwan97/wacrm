@@ -108,6 +108,10 @@ function aiConfig(overrides: Partial<AiConfig> = {}): AiConfig {
     autoReplyMaxPerConversation: 3,
     handoffAgentId: null,
     embeddingsApiKey: null,
+    csSystemPrompt: null,
+    salesSystemPrompt: null,
+    leadIntelligenceEnabled: true,
+    aiDealThreshold: 70,
     ...overrides,
   }
 }
@@ -273,7 +277,8 @@ describe('dispatchInboundToAiReply — typing indicator (#527)', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     h.sendTypingIndicator.mockRejectedValue(new Error('Meta API error: 400'))
     await dispatchInboundToAiReply(ARGS)
-    expect(h.generateReply).toHaveBeenCalledTimes(1)
+    // Reply generation + internal lead-intelligence analysis.
+    expect(h.generateReply).toHaveBeenCalledTimes(2)
     expect(h.engineSendText).toHaveBeenCalledWith(
       expect.objectContaining({ conversationId: 'conv-1', text: 'Hello!' }),
     )

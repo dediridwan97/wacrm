@@ -19,6 +19,10 @@ function config(overrides: Partial<AiConfig> = {}): AiConfig {
     autoReplyMaxPerConversation: 3,
     handoffAgentId: null,
     embeddingsApiKey: null,
+    csSystemPrompt: null,
+    salesSystemPrompt: null,
+    leadIntelligenceEnabled: true,
+    aiDealThreshold: 70,
     ...overrides,
   }
 }

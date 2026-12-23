@@ -198,6 +198,14 @@ export interface Conversation {
   ai_autoreply_disabled?: boolean;
   ai_reply_count?: number;
   ai_handoff_summary?: string | null;
+  ai_persona?: 'cs' | 'sales' | null;
+  ai_intent?: string | null;
+  ai_lead_score?: number | null;
+  ai_lead_summary?: string | null;
+  ai_qualification?: Record<string, unknown> | null;
+  ai_next_action?: string | null;
+  ai_handoff_reason?: string | null;
+  ai_last_analyzed_at?: string | null;
 }
 
 // ============================================================

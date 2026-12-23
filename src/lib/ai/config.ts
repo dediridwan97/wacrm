@@ -13,10 +13,14 @@ interface AiConfigRow {
   auto_reply_max_per_conversation: number
   handoff_agent_id: string | null
   embeddings_api_key: string | null
+  cs_system_prompt: string | null
+  sales_system_prompt: string | null
+  lead_intelligence_enabled: boolean | null
+  ai_deal_threshold: number | null
 }
 
 const CONFIG_COLUMNS =
-  'provider, model, base_url, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key'
+  'provider, model, base_url, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key, cs_system_prompt, sales_system_prompt, lead_intelligence_enabled, ai_deal_threshold'
 
 /**
  * Load and decrypt the account's AI config for *use* (draft or
@@ -77,6 +81,10 @@ export async function loadAiConfig(
     autoReplyMaxPerConversation: row.auto_reply_max_per_conversation,
     handoffAgentId: row.handoff_agent_id,
     embeddingsApiKey,
+    csSystemPrompt: row.cs_system_prompt ?? null,
+    salesSystemPrompt: row.sales_system_prompt ?? null,
+    leadIntelligenceEnabled: row.lead_intelligence_enabled !== false,
+    aiDealThreshold: Math.min(100, Math.max(0, row.ai_deal_threshold ?? 70)),
   }
 }
 

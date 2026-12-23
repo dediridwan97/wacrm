@@ -555,7 +555,9 @@
       "tookOver": "이 대화를 직접 처리하기 시작했습니다.",
       "resumed": "AI가 재개되었습니다.",
       "updateError": "AI 어시스턴트를 업데이트하지 못했습니다.",
-      "networkError": "서버에 연결할 수 없습니다."
+      "networkError": "서버에 연결할 수 없습니다.",
+      "leadScore": "{persona} · lead {score}/100",
+      "nextAction": "Next"
     }
   },
   "PhoneCountrySelect": {
@@ -2251,7 +2253,15 @@
       "providerOpenAiCompatible": "OpenAI 호환 API",
       "baseUrl": "기본 URL",
       "baseUrlHint": "OpenAI 호환 API의 기본 URL입니다. 예: https://api.groq.com/openai/v1. /chat/completions 경로는 직접 입력하지 않는 경우 자동으로 추가됩니다.",
-      "missingBaseUrl": "OpenAI 호환 API의 기본 URL을 입력하세요."
+      "missingBaseUrl": "OpenAI 호환 API의 기본 URL을 입력하세요.",
+      "csPersona": "CS persona instructions",
+      "csPersonaPlaceholder": "e.g. Resolve problems first, explain document requirements clearly, never push a sale.",
+      "salesPersona": "Sales persona instructions",
+      "salesPersonaPlaceholder": "e.g. Qualify departure plan, pax, origin city and budget gently; invite the next step.",
+      "leadIntelligence": "Lead intelligence",
+      "leadIntelligenceDesc": "After auto-replies, analyse intent and lead score, tag the contact, and create/update an open deal for qualified sales leads. Uses one extra model call.",
+      "dealThreshold": "Deal creation threshold",
+      "dealThresholdDesc": "Minimum lead score (0-100) for the AI to create an open deal. Deal value stays 0 until a human sets it."
     },
     "aiKnowledge": {
       "loadFailed": "지식베이스를 불러오지 못했습니다",
@@ -2282,7 +2292,27 @@
       "reindexTooltip": "모든 문서를 다시 임베딩합니다 (예: 임베딩 키 추가 후)",
       "editDoc": "수정",
       "deleteDoc": "삭제",
-      "loading": "불러오는 중…"
+      "loading": "불러오는 중…",
+      "category": "Category",
+      "category_product": "Product",
+      "category_faq": "FAQ",
+      "category_policy": "Policy",
+      "category_general": "General",
+      "active": "Active (AI may use it)",
+      "inactive": "inactive",
+      "validFrom": "Valid from",
+      "validUntil": "Valid until",
+      "source": "Source",
+      "importFile": "Import file",
+      "importFailed": "Could not import that file. Use .txt, .md, .csv or .json up to 2 MB.",
+      "importPdf": "Import PDF",
+      "importPdfFailed": "Could not import that PDF. Use a text-based PDF up to 10 MB; scanned PDFs need OCR, which is not supported yet.",
+      "importWebsite": "Import website",
+      "importWebsiteFailed": "Could not import that web page.",
+      "websiteUrlPlaceholder": "https://example.com/product-page",
+      "importWebsiteHint": "Imports one public web page (not the whole site). You review the extracted text before saving.",
+      "importPreviewReady": "Import ready — review the text, then save the document.",
+      "importDuplicate": "A document from this source already exists: {title}. Saving will create another document."
     },
     "quickReplies": {
       "nameRequired": "빠른 답장의 이름을 입력하세요.",
@@ -2936,7 +2966,18 @@
         "saveDocFailed": "문서를 저장하지 못했습니다",
         "savedIndexFailed": "저장되었지만 의미 기반 색인에 실패했습니다({message}). 키워드 검색은 계속 작동합니다. 재색인을 사용해 다시 시도하세요.",
         "savedNotIndexed": "저장되었지만 색인에 실패했습니다({message}). 아직 문서를 검색할 수 없습니다. 재색인을 사용해 다시 시도하세요.",
-        "savedKeywordOnly": "키워드 검색만으로 저장되었습니다 — 임베딩 키를 복호화할 수 없습니다(ENCRYPTION_KEY를 확인한 후 키를 다시 입력하세요)."
+        "savedKeywordOnly": "키워드 검색만으로 저장되었습니다 — 임베딩 키를 복호화할 수 없습니다(ENCRYPTION_KEY를 확인한 후 키를 다시 입력하세요).",
+        "importFileRequired": "A PDF file is required",
+        "importInvalidUrl": "That URL is not valid. Use a public http(s) page URL.",
+        "importBlockedUrl": "That URL points to a non-public address and cannot be imported.",
+        "importFetchFailed": "The page could not be fetched. Check the URL and try again.",
+        "importTooLarge": "The page is too large to import (max 3 MB).",
+        "importUnsupportedContent": "That URL does not return a web page (HTML/text). For PDFs, use Import PDF.",
+        "importEmptyContent": "No readable text was found on that page. It may need JavaScript to render; paste the text manually instead.",
+        "importPdfTooLarge": "The PDF is too large (max 10 MB).",
+        "importPdfInvalid": "That file is not a readable PDF.",
+        "importPdfEncrypted": "That PDF is password-protected. Remove the password and try again.",
+        "importPdfNoText": "No text was found in that PDF. Scanned/image PDFs need OCR, which is not supported yet."
       }
     },
     "automations": {

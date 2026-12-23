@@ -72,6 +72,10 @@ export function AiConfig() {
   const [embeddingsKeyEdited, setEmbeddingsKeyEdited] = useState(false);
   const [hasStoredEmbeddingsKey, setHasStoredEmbeddingsKey] = useState(false);
   const [systemPrompt, setSystemPrompt] = useState('');
+  const [csPrompt, setCsPrompt] = useState('');
+  const [salesPrompt, setSalesPrompt] = useState('');
+  const [leadIntelligence, setLeadIntelligence] = useState(true);
+  const [dealThreshold, setDealThreshold] = useState(70);
   const [isActive, setIsActive] = useState(false);
   const [autoReplyEnabled, setAutoReplyEnabled] = useState(false);
   const [maxPerConversation, setMaxPerConversation] = useState(3);
@@ -100,6 +104,10 @@ export function AiConfig() {
         setModel(data.model);
         setBaseUrl(data.base_url ?? '');
         setSystemPrompt(data.system_prompt ?? '');
+        setCsPrompt(data.cs_system_prompt ?? '');
+        setSalesPrompt(data.sales_system_prompt ?? '');
+        setLeadIntelligence(data.lead_intelligence_enabled !== false);
+        setDealThreshold(data.ai_deal_threshold ?? 70);
         setIsActive(data.is_active);
         setAutoReplyEnabled(data.auto_reply_enabled);
         setMaxPerConversation(data.auto_reply_max_per_conversation ?? 3);
@@ -153,6 +161,10 @@ export function AiConfig() {
     api_key: keyPayload(),
     embeddings_api_key: embeddingsKeyPayload(),
     system_prompt: systemPrompt.trim() || null,
+    cs_system_prompt: csPrompt.trim() || null,
+    sales_system_prompt: salesPrompt.trim() || null,
+    lead_intelligence_enabled: leadIntelligence,
+    ai_deal_threshold: dealThreshold,
     is_active: isActive,
     auto_reply_enabled: autoReplyEnabled,
     auto_reply_max_per_conversation: maxPerConversation,
@@ -436,6 +448,32 @@ export function AiConfig() {
               />
             </div>
 
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label htmlFor="ai-cs-prompt">{t('csPersona')}</Label>
+                <Textarea id="ai-cs-prompt" value={csPrompt} onChange={(e) => setCsPrompt(e.target.value)} placeholder={t('csPersonaPlaceholder')} rows={4} disabled={disabled} />
+              </div>
+              <div className="space-y-2">
+                <Label htmlFor="ai-sales-prompt">{t('salesPersona')}</Label>
+                <Textarea id="ai-sales-prompt" value={salesPrompt} onChange={(e) => setSalesPrompt(e.target.value)} placeholder={t('salesPersonaPlaceholder')} rows={4} disabled={disabled} />
+              </div>
+            </div>
+            <div className="flex items-center justify-between gap-4 rounded-md border border-border p-3">
+              <div>
+                <p className="text-sm font-medium text-foreground">{t('leadIntelligence')}</p>
+                <p className="text-xs text-muted-foreground">{t('leadIntelligenceDesc')}</p>
+              </div>
+              <Switch checked={leadIntelligence} onCheckedChange={setLeadIntelligence} disabled={disabled} />
+            </div>
+            <div className="flex items-center justify-between gap-4">
+              <div>
+                <Label htmlFor="ai-deal-threshold">{t('dealThreshold')}</Label>
+                <p className="text-xs text-muted-foreground">{t('dealThresholdDesc')}</p>
+              </div>
+              <Input id="ai-deal-threshold" type="number" min={0} max={100} value={dealThreshold}
+                onChange={(e) => setDealThreshold(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
+                disabled={disabled || !leadIntelligence} className="w-20" />
+            </div>
             <div className="flex items-center justify-between gap-4 rounded-md border border-border p-3">
               <div>
                 <p className="text-sm font-medium text-foreground">

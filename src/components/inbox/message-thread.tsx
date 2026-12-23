@@ -1286,6 +1286,10 @@ export function MessageThread({
         conversationId={conversation.id}
         disabled={conversation.ai_autoreply_disabled ?? false}
         handoffSummary={conversation.ai_handoff_summary}
+        leadScore={conversation.ai_lead_score}
+        leadSummary={conversation.ai_lead_summary}
+        nextAction={conversation.ai_next_action}
+        persona={conversation.ai_persona}
         assignedAgentId={assignedAgentId}
         currentUserId={user?.id}
         onChange={(patch) => {
