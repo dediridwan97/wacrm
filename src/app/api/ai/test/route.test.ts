@@ -121,6 +121,20 @@ describe('POST /api/ai/test stored key reuse', () => {
     ])
   })
 
+  it('accepts gemini with a fresh key and no base_url', async () => {
+    const res = await post({ provider: 'gemini', model: 'gemini-3.5-flash-lite', api_key: 'gemini-key' })
+    expect(res.status).toBe(200)
+    expect(h.validateCalls).toEqual([
+      { provider: 'gemini', apiKey: 'gemini-key', baseUrl: null },
+    ])
+  })
+
+  it('never sends the stored key to gemini', async () => {
+    const res = await post({ provider: 'gemini', model: 'gemini-3.5-flash-lite' })
+    expect(res.status).toBe(400)
+    expect(h.validateCalls).toHaveLength(0)
+  })
+
   it('never sends the stored key to meta_muse', async () => {
     const res = await post({ provider: 'meta_muse', model: 'muse-spark-1.3' })
     expect(res.status).toBe(400)

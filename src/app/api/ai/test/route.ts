@@ -33,7 +33,7 @@ export async function POST(request: Request) {
     }
 
     const provider = body.provider as AiProvider
-    if (provider !== 'openai' && provider !== 'anthropic' && provider !== 'openai_compatible' && provider !== 'meta_muse') {
+    if (provider !== 'openai' && provider !== 'anthropic' && provider !== 'openai_compatible' && provider !== 'meta_muse' && provider !== 'gemini') {
       return NextResponse.json(
         { error: t('ai.providerInvalid') },
         { status: 400 },
