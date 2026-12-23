@@ -2100,7 +2100,24 @@
       "phoneNumberIdNotNumeric": "O Phone Number ID deve conter apenas dígitos. Copie o id numérico em Meta → WhatsApp → Configuração da API, não o número de telefone em si.",
       "wabaIdNotNumeric": "O ID da conta do WhatsApp Business deve conter apenas dígitos. Copie-o em Meta → WhatsApp → Configuração da API.",
       "wabaSubscribed": "A conta do WhatsApp Business está inscrita neste app — os webhooks de entrada podem ser entregues.",
-      "wabaNotSubscribed": "A conta do WhatsApp Business não está inscrita neste app, então a Meta não entregará webhooks de entrada. Informe novamente o token de acesso e salve de novo para inscrevê-la."
+      "wabaNotSubscribed": "A conta do WhatsApp Business não está inscrita neste app, então a Meta não entregará webhooks de entrada. Informe novamente o token de acesso e salve de novo para inscrevê-la.",
+      "openwa": {
+        "title": "WhatsApp transport: official Cloud API / OpenWA",
+        "desc": "Choose the message delivery path. Meta's official Cloud API is the default and the only path for template campaigns.",
+        "metaLabel": "Official Meta Cloud API (recommended)",
+        "openwaLabel": "OpenWA (unofficial)",
+        "riskTitle": "OpenWA risk warning",
+        "risk": "OpenWA is an unofficial gateway (whatsapp-web.js/Baileys), not a Meta API. The connected number risks restriction or blocking by WhatsApp. Only use a dedicated number you can afford to lose — never the main CS number. Template campaigns are disabled while this transport is active, and buttons/lists are sent as numbered text.",
+        "baseUrl": "OpenWA base URL",
+        "sessionId": "OpenWA session ID",
+        "apiKey": "OpenWA API key",
+        "webhookSecret": "Webhook secret (min. 16 characters)",
+        "secretSet": "Already saved — leave blank to keep",
+        "webhookHint": "In OpenWA, register a webhook to this URL for the session, events message.received, message.ack, message.failed, with the same secret:",
+        "save": "Save transport",
+        "saved": "WhatsApp transport saved",
+        "saveFailed": "Failed to save transport"
+      }
     },
     "sections": {
       "overview": "Visão geral",

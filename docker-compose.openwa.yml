@@ -1,0 +1,34 @@
+# OpenWA lokal untuk LabbaikWA — gateway WhatsApp TIDAK resmi.
+# Risiko restriksi/blokir nomor selalu ada. Hanya hubungkan nomor
+# khusus (mis. eSIM) yang siap hilang; JANGAN nomor CS utama.
+#
+# Jalankan:  docker compose -f docker-compose.openwa.yml up -d
+# Dashboard: http://localhost:2785  (API: http://localhost:2785/api)
+# API key admin pertama dibuat saat boot pertama dan tersimpan di
+# volume pada /app/data/.api-key — baca dari container, jangan
+# tulis ke file/chat. Buat API key role "operator" khusus LabbaikWA
+# dari dashboard, jangan pakai master key untuk integrasi.
+#
+# Engine whatsapp-web.js dipilih karena risiko blokirnya lebih
+# rendah daripada Baileys (butuh RAM lebih besar, ~300-500 MB/sesi).
+# SEND_PACING_ENABLED membatasi kirim per hari mengikuti umur sesi.
+
+services:
+  openwa:
+    image: ghcr.io/rmyndharis/openwa:latest
+    container_name: labbaikwa-openwa
+    restart: unless-stopped
+    ports:
+      # Hanya localhost: jangan expose dashboard/API ke internet
+      # tanpa reverse proxy + TLS + pembatasan akses.
+      - '127.0.0.1:2785:2785'
+    environment:
+      ENGINE_TYPE: whatsapp-web.js
+      SEND_PACING_ENABLED: 'true'
+      # Resolusi pengirim @lid menjadi nomor untuk webhook masuk.
+      RESOLVE_LID_TO_PHONE: 'true'
+    volumes:
+      - openwa-data:/app/data
+
+volumes:
+  openwa-data:

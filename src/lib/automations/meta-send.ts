@@ -16,6 +16,13 @@ import {
   templateHeaderMediaUrl,
 } from '@/lib/whatsapp/template-body'
 import { supabaseAdmin } from './admin-client'
+import { openWaSendText } from '@/lib/whatsapp/openwa'
+import {
+  configTransport,
+  openWaConfigFromRow,
+  OPENWA_CAMPAIGN_DISABLED_MESSAGE,
+  type WhatsAppConfigRow,
+} from '@/lib/whatsapp/transport'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('LibErrors')
@@ -126,7 +133,16 @@ async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: str
     throw new Error(t('send.notConfigured'))
   }
 
-  const accessToken = decrypt(config.access_token)
+  const row = config as WhatsAppConfigRow
+  const transport = configTransport(row)
+  if (transport === 'openwa' && input.kind === 'template') {
+    throw new Error(OPENWA_CAMPAIGN_DISABLED_MESSAGE)
+  }
+  const openWa = transport === 'openwa' ? openWaConfigFromRow(row) : null
+  if (transport === 'openwa' && !openWa) {
+    throw new Error('Konfigurasi OpenWA belum lengkap di Pengaturan WhatsApp')
+  }
+  const accessToken = row.access_token ? decrypt(row.access_token) : ''
 
   // Local template row. A missing row is fine: the send still goes
   // out, we just can't reconstruct the text the customer saw.
@@ -154,6 +170,10 @@ async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: str
         template: templateRow ?? undefined,
         params: input.params,
       })
+      return r.messageId
+    }
+    if (openWa) {
+      const r = await openWaSendText(openWa, { to: phone, text: input.text })
       return r.messageId
     }
     const r = await sendTextMessage({

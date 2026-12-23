@@ -29,6 +29,10 @@ import { contactVariableValue } from '@/lib/broadcast-variables';
 import { extractTemplateVariables } from '@/lib/whatsapp/template-validators';
 import { fetchAllInChunks, fetchAllPages } from '@/lib/supabase/paged-query';
 import type { Contact } from '@/types';
+import {
+  configTransport,
+  OPENWA_CAMPAIGN_DISABLED_MESSAGE,
+} from '@/lib/whatsapp/transport';
 
 export const DEFAULT_CAMPAIGN_TIMEZONE = 'Asia/Jakarta';
 export const MAX_SCHEDULED_RECIPIENTS = 1000;
@@ -508,6 +512,18 @@ export async function createScheduledCampaign(
   }
   if (!input.contactListId) {
     throw new BroadcastError('bad_request', 'contact_list_id is required', 400);
+  }
+  const { data: waConfig } = await db
+    .from('whatsapp_config')
+    .select('transport')
+    .eq('account_id', accountId)
+    .maybeSingle();
+  if (configTransport(waConfig) === 'openwa') {
+    throw new BroadcastError(
+      'openwa_campaign_disabled',
+      OPENWA_CAMPAIGN_DISABLED_MESSAGE,
+      400
+    );
   }
 
   const resolvedTemplate = await resolveTemplateRow(

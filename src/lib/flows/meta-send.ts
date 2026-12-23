@@ -16,6 +16,16 @@ import {
   sendWithPhoneVariants,
 } from '@/lib/whatsapp/engine-send'
 import { supabaseAdmin } from './admin-client'
+import {
+  openWaSendMedia,
+  openWaSendText,
+  renderInteractiveAsText,
+} from '@/lib/whatsapp/openwa'
+import {
+  configTransport,
+  openWaConfigFromRow,
+  type WhatsAppConfigRow,
+} from '@/lib/whatsapp/transport'
 import { getT } from '@/lib/i18n/translate'
 
 const t = getT('LibErrors')
@@ -38,7 +48,7 @@ export async function loadAccountMetaCredentials(
     .select('phone_number_id, access_token')
     .eq('account_id', accountId)
     .single()
-  if (configErr || !config) {
+  if (configErr || !config || !config.phone_number_id || !config.access_token) {
     throw new Error(t('send.notConfigured'))
   }
   return {
@@ -54,10 +64,44 @@ interface EngineSendTargetArgs {
 }
 
 /** Resolve recipient → load credentials → send with phone variants → persist. */
+export interface EngineSender {
+  transport: 'meta' | 'openwa'
+  phoneNumberId: string
+  accessToken: string
+  openWa: import('@/lib/whatsapp/openwa').OpenWaConfig | null
+}
+
+async function loadEngineSender(
+  db: ReturnType<typeof supabaseAdmin>,
+  accountId: string,
+): Promise<EngineSender> {
+  const { data: config, error } = await db
+    .from('whatsapp_config')
+    .select('*')
+    .eq('account_id', accountId)
+    .single()
+  if (error || !config) throw new Error(t('send.notConfigured'))
+  const row = config as WhatsAppConfigRow
+  if (configTransport(row) === 'openwa') {
+    const openWa = openWaConfigFromRow(row)
+    if (!openWa) throw new Error('Konfigurasi OpenWA belum lengkap di Pengaturan WhatsApp')
+    return { transport: 'openwa', phoneNumberId: '', accessToken: '', openWa }
+  }
+  if (!row.phone_number_id || !row.access_token) {
+    throw new Error(t('send.notConfigured'))
+  }
+  return {
+    transport: 'meta',
+    phoneNumberId: row.phone_number_id,
+    accessToken: decrypt(row.access_token),
+    openWa: null,
+  }
+}
+
 async function engineSendBase(
   args: EngineSendTargetArgs,
   send: (
-    creds: { phoneNumberId: string; accessToken: string },
+    creds: EngineSender,
     phone: string,
   ) => Promise<MetaSendResult>,
   message: (waMessageId: string) => {
@@ -69,7 +113,7 @@ async function engineSendBase(
 
   const recipient = await resolveEngineRecipient(db, args)
 
-  const creds = await loadAccountMetaCredentials(db, args.accountId)
+  const creds = await loadEngineSender(db, args.accountId)
 
   const waMessageId = await sendWithPhoneVariants(
     db,
@@ -119,13 +163,17 @@ export async function engineSendText(
 ): Promise<{ whatsapp_message_id: string }> {
   return engineSendBase(
     args,
-    ({ phoneNumberId, accessToken }, phone) =>
-      sendTextMessage({
-        phoneNumberId,
-        accessToken,
+    async (sender, phone) => {
+      if (sender.transport === 'openwa') {
+        return openWaSendText(sender.openWa!, { to: phone, text: args.text })
+      }
+      return sendTextMessage({
+        phoneNumberId: sender.phoneNumberId,
+        accessToken: sender.accessToken,
         to: phone,
         text: args.text,
-      }),
+      })
+    },
     (waMessageId) => ({
       row: {
         content_type: 'text',
@@ -165,17 +213,27 @@ export async function engineSendMedia(
 ): Promise<{ whatsapp_message_id: string }> {
   return engineSendBase(
     args,
-    ({ phoneNumberId, accessToken }, phone) =>
-      sendMediaMessage({
-        phoneNumberId,
-        accessToken,
+    async (sender, phone) => {
+      if (sender.transport === 'openwa') {
+        return openWaSendMedia(sender.openWa!, {
+          to: phone,
+          kind: args.kind,
+          url: args.link,
+          caption: args.caption,
+          filename: args.filename,
+        })
+      }
+      return sendMediaMessage({
+        phoneNumberId: sender.phoneNumberId,
+        accessToken: sender.accessToken,
         to: phone,
         accountId: args.accountId,
         kind: args.kind,
         link: args.link,
         caption: args.caption,
         filename: args.filename,
-      }),
+      })
+    },
     (waMessageId) => {
       // Media content types are allowed since migrations 001/010; the
       // caption doubles as the conversation preview.
@@ -252,7 +310,26 @@ async function sendInteractiveViaMeta(
 ): Promise<{ whatsapp_message_id: string }> {
   return engineSendBase(
     input,
-    ({ phoneNumberId, accessToken }, phone) => {
+    async (sender, phone) => {
+      if (sender.transport === 'openwa') {
+        // OpenWA tidak punya tombol/list Cloud API yang andal:
+        // render sebagai teks bernomor, balasan pelanggan berupa
+        // teks biasa yang tetap masuk pipeline keyword/AI.
+        const options =
+          input.kind === 'buttons'
+            ? input.buttons.map((b) => b.title)
+            : input.sections.flatMap((sec) => sec.rows.map((r) => r.title))
+        return openWaSendText(sender.openWa!, {
+          to: phone,
+          text: renderInteractiveAsText({
+            bodyText: input.bodyText,
+            headerText: input.headerText,
+            footerText: input.footerText,
+            options,
+          }),
+        })
+      }
+      const { phoneNumberId, accessToken } = sender
       if (input.kind === 'buttons') {
         return sendInteractiveButtons({
           phoneNumberId,

@@ -2100,7 +2100,24 @@
       "phoneNumberIdNotNumeric": "전화번호 ID는 숫자만 포함해야 합니다. 전화번호가 아닌, Meta → WhatsApp → API 설정에 표시된 숫자 ID를 복사하세요.",
       "wabaIdNotNumeric": "WhatsApp 비즈니스 계정 ID는 숫자만 포함해야 합니다. Meta → WhatsApp → API 설정에서 복사하세요.",
       "wabaSubscribed": "WhatsApp 비즈니스 계정이 이 앱에 구독되어 있어 수신 웹훅을 받을 수 있습니다.",
-      "wabaNotSubscribed": "WhatsApp 비즈니스 계정이 이 앱에 구독되어 있지 않아 Meta가 수신 웹훅을 전달하지 않습니다. 액세스 토큰을 다시 입력하고 저장해 구독하세요."
+      "wabaNotSubscribed": "WhatsApp 비즈니스 계정이 이 앱에 구독되어 있지 않아 Meta가 수신 웹훅을 전달하지 않습니다. 액세스 토큰을 다시 입력하고 저장해 구독하세요.",
+      "openwa": {
+        "title": "WhatsApp transport: official Cloud API / OpenWA",
+        "desc": "Choose the message delivery path. Meta's official Cloud API is the default and the only path for template campaigns.",
+        "metaLabel": "Official Meta Cloud API (recommended)",
+        "openwaLabel": "OpenWA (unofficial)",
+        "riskTitle": "OpenWA risk warning",
+        "risk": "OpenWA is an unofficial gateway (whatsapp-web.js/Baileys), not a Meta API. The connected number risks restriction or blocking by WhatsApp. Only use a dedicated number you can afford to lose — never the main CS number. Template campaigns are disabled while this transport is active, and buttons/lists are sent as numbered text.",
+        "baseUrl": "OpenWA base URL",
+        "sessionId": "OpenWA session ID",
+        "apiKey": "OpenWA API key",
+        "webhookSecret": "Webhook secret (min. 16 characters)",
+        "secretSet": "Already saved — leave blank to keep",
+        "webhookHint": "In OpenWA, register a webhook to this URL for the session, events message.received, message.ack, message.failed, with the same secret:",
+        "save": "Save transport",
+        "saved": "WhatsApp transport saved",
+        "saveFailed": "Failed to save transport"
+      }
     },
     "sections": {
       "overview": "개요",

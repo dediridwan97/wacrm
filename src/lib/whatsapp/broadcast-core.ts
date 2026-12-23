@@ -28,6 +28,10 @@ import {
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body';
 import type { MessageTemplate } from '@/types';
 import { findOrCreateContact } from '@/lib/api/v1/contacts';
+import {
+  configTransport,
+  OPENWA_CAMPAIGN_DISABLED_MESSAGE,
+} from '@/lib/whatsapp/transport';
 
 /** Thrown by createBroadcast on a caller-visible failure; route maps it. */
 export class BroadcastError extends Error {
@@ -123,6 +127,13 @@ export async function createBroadcast(
     throw new BroadcastError(
       'whatsapp_not_configured',
       'WhatsApp not configured. Please set up your WhatsApp integration first.',
+      400
+    );
+  }
+  if (configTransport(config) === 'openwa') {
+    throw new BroadcastError(
+      'openwa_campaign_disabled',
+      OPENWA_CAMPAIGN_DISABLED_MESSAGE,
       400
     );
   }

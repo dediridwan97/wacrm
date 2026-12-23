@@ -3,6 +3,10 @@ import { supabaseAdmin } from '@/lib/flows/admin-client';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { sendTemplateMessage } from '@/lib/whatsapp/meta-api';
 import { decrypt } from '@/lib/whatsapp/encryption';
+import {
+  configTransport,
+  OPENWA_CAMPAIGN_DISABLED_MESSAGE,
+} from '@/lib/whatsapp/transport';
 import type { SendTimeParams } from '@/lib/whatsapp/template-send-builder';
 import { resolveTemplateRow } from '@/lib/whatsapp/template-body';
 import {
@@ -243,6 +247,12 @@ export async function POST(request: Request) {
       );
     }
 
+    if (configTransport(config) === 'openwa') {
+      return NextResponse.json(
+        { error: OPENWA_CAMPAIGN_DISABLED_MESSAGE },
+        { status: 400 }
+      );
+    }
     const accessToken = decrypt(config.access_token);
 
     // Load the template row once so sendTemplateMessage can build

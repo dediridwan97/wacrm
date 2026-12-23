@@ -44,6 +44,17 @@ import { resolveContactSendTarget } from '@/lib/whatsapp/wa-identity';
 import { applyPendingMessageStatuses } from '@/lib/whatsapp/message-status-sync';
 import type { MessageTemplate } from '@/types';
 import {
+  openWaSendMedia,
+  openWaSendText,
+  renderInteractiveAsText,
+} from '@/lib/whatsapp/openwa';
+import {
+  configTransport,
+  openWaConfigFromRow,
+  OPENWA_CAMPAIGN_DISABLED_MESSAGE,
+  type WhatsAppConfigRow,
+} from '@/lib/whatsapp/transport';
+import {
   resolveTemplateRow,
   templateBodyParams,
   templateContentText,
@@ -273,10 +284,36 @@ export async function sendMessageToConversation(
     );
   }
 
-  const accessToken = decrypt(config.access_token);
+  const configRow = config as WhatsAppConfigRow;
+  const transport = configTransport(configRow);
+  const openWa = transport === 'openwa' ? openWaConfigFromRow(configRow) : null;
+  if (transport === 'openwa') {
+    if (!openWa) {
+      throw new SendMessageError(
+        'whatsapp_not_configured',
+        'Konfigurasi OpenWA belum lengkap. Isi base URL, session ID, dan API key OpenWA di Pengaturan WhatsApp.',
+        400
+      );
+    }
+    if (messageType === 'template') {
+      throw new SendMessageError(
+        'openwa_template_unsupported',
+        OPENWA_CAMPAIGN_DISABLED_MESSAGE,
+        400
+      );
+    }
+    if (!hasValidPhone) {
+      throw new SendMessageError(
+        'bad_request',
+        'Transport OpenWA membutuhkan nomor telepon kontak; kontak ini hanya punya WhatsApp user ID.',
+        400
+      );
+    }
+  }
+  const accessToken = config.access_token ? decrypt(config.access_token) : '';
 
   // Self-heal legacy CBC ciphertexts. Fire-and-forget; idempotent.
-  if (isLegacyFormat(config.access_token)) {
+  if (config.access_token && isLegacyFormat(config.access_token)) {
     void supabaseAdmin()
       .from('whatsapp_config')
       .update({ access_token: encrypt(accessToken) })
@@ -344,6 +381,41 @@ export async function sendMessageToConversation(
   }
 
   const attempt = async (phone: string): Promise<string> => {
+    if (openWa) {
+      if (isMediaKind) {
+        const result = await openWaSendMedia(openWa, {
+          to: phone,
+          kind: messageType,
+          url: mediaUrl!,
+          caption: contentText || undefined,
+          filename: filename || undefined,
+        });
+        return result.messageId;
+      }
+      if (messageType === 'interactive') {
+        const p = interactivePayload!;
+        const options =
+          p.kind === 'buttons'
+            ? p.buttons.map((b) => b.title)
+            : p.sections.flatMap((sec) => sec.rows.map((r) => r.title));
+        const result = await openWaSendText(openWa, {
+          to: phone,
+          text: renderInteractiveAsText({
+            bodyText: p.body,
+            headerText: p.header || undefined,
+            footerText: p.footer || undefined,
+            options,
+          }),
+        });
+        return result.messageId;
+      }
+      const result = await openWaSendText(openWa, {
+        to: phone,
+        text: contentText!,
+        quotedMessageId: contextMessageId,
+      });
+      return result.messageId;
+    }
     if (messageType === 'template') {
       const result = await sendTemplateMessage({
         phoneNumberId: config.phone_number_id,
@@ -443,9 +515,13 @@ export async function sendMessageToConversation(
     if (lastError) throw lastError;
   } catch (err) {
     const message =
-      err instanceof Error ? err.message : 'Unknown Meta API error';
-    console.error('[send-message] Meta send failed for all variants:', message);
-    throw new SendMessageError('meta_error', `Meta API error: ${message}`, 502);
+      err instanceof Error ? err.message : 'Unknown send error';
+    console.error('[send-message] send failed for all variants:', message);
+    throw new SendMessageError(
+      openWa ? 'openwa_error' : 'meta_error',
+      openWa ? `OpenWA error: ${message}` : `Meta API error: ${message}`,
+      502
+    );
   }
 
   if (hasValidPhone && workingPhone !== sanitizedPhone) {

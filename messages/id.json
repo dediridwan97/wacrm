@@ -2100,7 +2100,24 @@
       "phoneNumberIdNotNumeric": "ID Nomor Telepon hanya boleh berisi angka. Salin ID numerik dari Meta → WhatsApp → API Setup, bukan nomor teleponnya sendiri.",
       "wabaIdNotNumeric": "ID Akun WhatsApp Business hanya boleh berisi angka. Salin dari Meta → WhatsApp → API Setup.",
       "wabaSubscribed": "Akun WhatsApp Business berlangganan aplikasi ini — webhook masuk dapat dikirimkan.",
-      "wabaNotSubscribed": "Akun WhatsApp Business tidak berlangganan aplikasi ini, sehingga Meta tidak akan mengirimkan webhook masuk. Masukkan kembali token akses dan simpan lagi untuk mendaftarkannya."
+      "wabaNotSubscribed": "Akun WhatsApp Business tidak berlangganan aplikasi ini, sehingga Meta tidak akan mengirimkan webhook masuk. Masukkan kembali token akses dan simpan lagi untuk mendaftarkannya.",
+      "openwa": {
+        "title": "Transport WhatsApp: Cloud API resmi / OpenWA",
+        "desc": "Pilih jalur pengiriman pesan. Cloud API resmi Meta adalah bawaan dan satu-satunya jalur untuk kampanye template.",
+        "metaLabel": "Cloud API resmi Meta (disarankan)",
+        "openwaLabel": "OpenWA (tidak resmi)",
+        "riskTitle": "Peringatan risiko OpenWA",
+        "risk": "OpenWA adalah gateway tidak resmi (whatsapp-web.js/Baileys), bukan API Meta. Nomor yang terhubung berisiko dibatasi atau diblokir WhatsApp. Hanya pakai nomor khusus yang siap hilang — jangan nomor CS utama. Kampanye template dinonaktifkan selama transport ini aktif, dan tombol/list dikirim sebagai teks bernomor.",
+        "baseUrl": "Base URL OpenWA",
+        "sessionId": "Session ID OpenWA",
+        "apiKey": "API key OpenWA",
+        "webhookSecret": "Webhook secret (min. 16 karakter)",
+        "secretSet": "Sudah tersimpan — kosongkan untuk mempertahankan",
+        "webhookHint": "Di OpenWA, daftarkan webhook ke URL ini untuk session tersebut, event message.received, message.ack, message.failed, dengan secret yang sama:",
+        "save": "Simpan transport",
+        "saved": "Transport WhatsApp tersimpan",
+        "saveFailed": "Gagal menyimpan transport"
+      }
     },
     "sections": {
       "overview": "Ringkasan",
