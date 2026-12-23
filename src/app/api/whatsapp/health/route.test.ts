@@ -32,6 +32,8 @@ vi.mock('@/lib/flows/admin-client', () => ({
       const b: Record<string, unknown> = {}
       b.select = () => b
       b.eq = () => b
+      b.update = () => b
+      b.then = (resolve: (v: unknown) => void) => resolve({ error: null })
       b.maybeSingle = async () => ({ data: storedConfig, error: null })
       return b
     },
@@ -67,12 +69,14 @@ describe('GET /api/whatsapp/health', () => {
     const res = await GET()
     expect(getPhoneNumberHealth).toHaveBeenCalledWith({ phoneNumberId: 'pn-1', accessToken: 'plain:enc' })
     expect(res.headers.get('Cache-Control')).toBe('private, max-age=300')
-    expect(await res.json()).toEqual({
+    const body = await res.json()
+    expect(body).toMatchObject({
       state: 'connected',
       displayPhoneNumber: '+44 7700 900123',
       quality: 'GREEN',
       limit: { kind: 'tier', perDay: 2000 },
     })
+    expect(typeof body.checkedAt).toBe('string')
   })
 
   it('degrades to unavailable when Meta rejects the lookup', async () => {
@@ -82,5 +86,45 @@ describe('GET /api/whatsapp/health', () => {
     const res = await GET()
     expect(res.status).toBe(200)
     expect(await res.json()).toMatchObject({ state: 'unavailable' })
+  })
+})
+
+describe('GET /api/whatsapp/health — cache (migration 079)', () => {
+  it('serves a fresh cache without calling Meta', async () => {
+    storedConfig = {
+      phone_number_id: 'pn-1',
+      access_token: 'enc',
+      status: 'connected',
+      quality_rating: 'YELLOW',
+      messaging_limit_tier: 'TIER_10K',
+      last_health_check_at: new Date().toISOString(),
+    }
+    const res = await GET()
+    expect(getPhoneNumberHealth).not.toHaveBeenCalled()
+    expect(await res.json()).toMatchObject({
+      state: 'connected',
+      quality: 'YELLOW',
+      limit: { kind: 'tier', perDay: 10000 },
+    })
+  })
+
+  it('falls back to a stale cache when Meta fails', async () => {
+    const stale = new Date(Date.now() - 60 * 60 * 1000).toISOString()
+    storedConfig = {
+      phone_number_id: 'pn-1',
+      access_token: 'enc',
+      status: 'connected',
+      quality_rating: 'GREEN',
+      messaging_limit_tier: 'TIER_2K',
+      last_health_check_at: stale,
+    }
+    getPhoneNumberHealth.mockRejectedValue(new Error('expired token'))
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const res = await GET()
+    expect(await res.json()).toMatchObject({
+      state: 'connected',
+      quality: 'GREEN',
+      checkedAt: stale,
+    })
   })
 })

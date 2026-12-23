@@ -30,6 +30,10 @@ import { PipelineCard } from '@/components/dashboard/pipeline-card'
 import { ReplyQueueCard } from '@/components/dashboard/reply-queue-card'
 import { SetupChecklist } from '@/components/dashboard/setup-checklist'
 import { TeamCard } from '@/components/dashboard/team-card'
+import {
+  NumberStatusCard,
+  QuickActionsCard,
+} from '@/components/dashboard/number-status-card'
 
 const POLL_MS = 60_000
 const REALTIME_DEBOUNCE_MS = 2_000
@@ -157,6 +161,11 @@ function DashboardPageInner() {
         <>
           <AttentionRow data={data} now={now} onlineCount={onlineCount} />
           <KpiRow data={data} currency={defaultCurrency} />
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <NumberStatusCard />
+            <QuickActionsCard />
+          </div>
 
           <div className="grid grid-cols-1 gap-4 xl:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
             <MessageVolumeCard data={data} />

@@ -17,7 +17,7 @@
     "linkInvalid": "That link couldn’t be used to sign you in. If you were confirming your email, it may already be verified — just sign in below. For a password reset, request a new link and open it in the same browser you requested it from."
   },
   "Sidebar": {
-    "title": "CRM Template for WhatsApp",
+    "title": "LabbaikWA",
     "primaryNav": "Primary",
     "dashboard": "Dashboard",
     "inbox": "Inbox",
@@ -41,7 +41,10 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profile",
     "menuSettings": "Settings",
-    "menuSignOut": "Sign out"
+    "menuSignOut": "Sign out",
+    "chatbot": "Classic Chatbot",
+    "webhookLogs": "Webhook history",
+    "templates": "Templates"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -325,6 +328,22 @@
         "hoursOnly": "{value} h",
         "days": "{value} d {remainder} h",
         "daysOnly": "{value} d"
+      },
+      "quickActions": {
+        "title": "Quick actions",
+        "newCampaign": "Create campaign",
+        "contacts": "Contacts",
+        "templates": "Templates",
+        "chatbot": "Classic chatbot"
+      },
+      "numberStatus": {
+        "title": "WhatsApp number status",
+        "quality": "Number quality",
+        "limit": "Messaging limit",
+        "checkedAt": "Last checked {time}",
+        "notConnected": "No WhatsApp number is connected yet, so quality and messaging limit cannot be shown.",
+        "connect": "Connect a number",
+        "unavailable": "Number status cannot be checked with Meta right now."
       }
     }
   },
@@ -610,7 +629,18 @@
       "toastBulkDeleted": "{count} contacts deleted",
       "filterByTag": "Filter by {name}",
       "removeTagFilter": "Remove {name} filter",
-      "selectContact": "Select {name}"
+      "selectContact": "Select {name}",
+      "addToList": "Add to list",
+      "optIn": "Opt-in",
+      "optInUnknown": "Unknown",
+      "optedIn": "Opted in",
+      "optedOut": "Opted out",
+      "markOptedIn": "Mark opted in",
+      "markOptedOut": "Mark opted out",
+      "optInSourcePrompt": "Opt-in source (e.g. registration form, chat consent)",
+      "toastOptInSaved": "Opt-in status saved",
+      "toastAddedToList": "{count} contacts added to list",
+      "noListsYet": "No contact lists yet. Create one in the broadcast wizard."
     },
     "form": {
       "addTitle": "Add Contact",
@@ -943,7 +973,9 @@
       "delivered": "Delivered",
       "read": "Read",
       "replied": "Replied",
-      "unknown": "Unknown"
+      "unknown": "Unknown",
+      "paused": "Paused",
+      "cancelled": "Cancelled"
     },
     "detail": {
       "backToBroadcasts": "Back to Broadcasts",
@@ -993,7 +1025,22 @@
       "toastResumeStartedCapped": "Sending {count} recipients in the background. {remaining} more will need another run.",
       "toastResumeFailed": "Could not resume: {error}",
       "unknownError": "Unknown error",
-      "unknownContact": "Unknown"
+      "unknownContact": "Unknown",
+      "scheduledFor": "Scheduled for {date} ({timezone})",
+      "downloadReport": "Download report CSV",
+      "pauseCampaign": "Pause campaign",
+      "resumeCampaign": "Resume campaign",
+      "cancelCampaign": "Cancel campaign",
+      "duplicateCampaign": "Duplicate as draft",
+      "pausedBanner": "Campaign paused. Recipients not yet sent wait until the campaign is resumed.",
+      "cancelledBanner": "Campaign cancelled and will not be sent again.",
+      "toastPaused": "Campaign paused.",
+      "toastResumed": "Campaign resumed.",
+      "toastCancelled": "Campaign cancelled.",
+      "toastDuplicated": "Campaign duplicated as a new draft.",
+      "toastActionFailed": "Campaign action failed.",
+      "cancelConfirmTitle": "Cancel this campaign?",
+      "cancelConfirmDesc": "Recipients not yet sent will not receive this campaign. Messages already sent cannot be recalled."
     },
     "new": {
       "title": "New Broadcast",
@@ -1011,7 +1058,9 @@
       "toastDraftSaved": "Draft saved",
       "broadcastFailed": "Broadcast failed",
       "toastSendTakenOver": "Another delivery took over this broadcast, so this tab stopped sending. Open the broadcast to follow its progress.",
-      "toastSendInterrupted": "Sending stopped because the connection to the server dropped. Open the broadcast and select Resume sending to reach the remaining recipients. The button appears within 5 minutes."
+      "toastSendInterrupted": "Sending stopped because the connection to the server dropped. Open the broadcast and select Resume sending to reach the remaining recipients. The button appears within 5 minutes.",
+      "toastScheduled": "Broadcast scheduled for {count} opted-in recipients. {filtered} filtered out without opt-in.",
+      "toastListSent": "Broadcast started for {count} opted-in recipients. {filtered} filtered out without opt-in."
     },
     "wizard": {
       "next": "Next",
@@ -1031,7 +1080,8 @@
           "all": "All Contacts",
           "tags": "Filter by Tags",
           "customField": "Custom Field",
-          "csv": "Upload CSV"
+          "csv": "Upload CSV",
+          "list": "Contact List"
         },
         "allDesc": "Send to all {count} contacts in your database.",
         "allDescLoading": "Send to all contacts in your database.",
@@ -1064,7 +1114,15 @@
         "audienceSummary": "Audience Summary",
         "calculating": "Calculating…",
         "estimatedRecipients": "estimated recipients",
-        "selectTypeForEstimate": "Select an audience type to see the estimate."
+        "selectTypeForEstimate": "Select an audience type to see the estimate.",
+        "listDesc": "Send to an explicit list. Marketing templates only reach members with a recorded opt-in.",
+        "selectList": "Select a contact list",
+        "noLists": "No contact lists yet. Create one below, then add members from the Contacts page.",
+        "newListPlaceholder": "New list name, e.g. Umrah leads",
+        "createList": "Create list",
+        "listCreated": "Contact list created",
+        "listCreateFailed": "Failed to create list",
+        "membersCount": "{count} members"
       },
       "personalize": {
         "title": "Personalize Variables",
@@ -1101,7 +1159,8 @@
           "company": "Company"
         },
         "sampleName": "John Doe",
-        "sampleCompany": "Acme Corp"
+        "sampleCompany": "Acme Corp",
+        "emptyValueWarning": "Value {keys} is empty for this preview recipient. The server checks every recipient before scheduling/sending and reports how many are empty."
       },
       "scheduleSend": {
         "title": "Review & Send",
@@ -1126,7 +1185,22 @@
         "estimatedReach": "Estimated Reach",
         "language": "Language",
         "confirmTitle": "Confirm Broadcast",
-        "confirmDesc": "You are about to send this broadcast to <b>{count, number}</b> {count, plural, =1 {contact} other {contacts}} using the <b>{template}</b> template. This action cannot be undone."
+        "confirmDesc": "You are about to send this broadcast to <b>{count, number}</b> {count, plural, =1 {contact} other {contacts}} using the <b>{template}</b> template. This action cannot be undone.",
+        "audienceList": "Contact list",
+        "sendMode": "When to send",
+        "sendNowMode": "Send now",
+        "scheduleMode": "Schedule",
+        "scheduleAt": "Send at (Asia/Jakarta)",
+        "scheduleButton": "Schedule Broadcast",
+        "confirmScheduleTitle": "Confirm Schedule",
+        "confirmScheduleDesc": "This broadcast will be sent to opted-in list members at the scheduled time. Members without a recorded opt-in are filtered out and counted in the result.",
+        "optInNote": "Marketing templates only reach list members with a recorded WhatsApp opt-in. Filtered members are counted and reported, never silently dropped.",
+        "testTitle": "Testing broadcast",
+        "testDesc": "Send this template to your own number first to check it. This needs a saved draft or campaign, so save as draft first if the button is disabled.",
+        "testPhonePlaceholder": "Your number, e.g. +62812...",
+        "testButton": "Send test",
+        "testSent": "Test message sent",
+        "testFailed": "Test send failed"
       }
     },
     "sending": {
@@ -1371,7 +1445,8 @@
         "matchExact": "Exact",
         "waitForReply": "Wait for reply before continuing",
         "waitForReplyHint": "Pauses here until the customer taps a button or replies (up to 24h). The steps after this one, including If/Else on message content, then use their reply.",
-        "closeConversationHint": "Sets the conversation status to \"closed\". No configuration needed."
+        "closeConversationHint": "Sets the conversation status to \"closed\". No configuration needed.",
+        "matchStartsWith": "Starts with"
       },
       "preview": {
         "noText": "no text yet",
@@ -1723,7 +1798,7 @@
       "done": "Done",
       "dialogTitle": "Invite a teammate",
       "networkError": "Could not reach the server. Try again?",
-      "fallbackAccountName": "our wacrm account",
+      "fallbackAccountName": "our LabbaikWA account",
       "dialogDesc": "Generate a one-time invite link. Share it via WhatsApp, Slack, or any channel you like — no email service required.",
       "roleLabel": "Role",
       "validForLabel": "Link valid for",
@@ -1740,7 +1815,7 @@
       "labelTooLong": "Label must be {max} characters or fewer",
       "copied": "Invite link copied",
       "clipboardBlocked": "Clipboard blocked — copy the link manually",
-      "whatsappMessage": "Join {accountName} on wacrm using this link (valid for {expiresInDays} days): {url}",
+      "whatsappMessage": "Join {accountName} on LabbaikWA using this link (valid for {expiresInDays} days): {url}",
       "createFailed": "Failed to create invitation"
     },
     "tagsAndFields": {
@@ -1861,8 +1936,8 @@
       "saveResubmit": "Save & Resubmit",
       "submitApproval": "Submit for Approval",
       "deleteDialogTitle": "Delete template?",
-      "deleteMetaDesc": "\"{name}\" will be deleted from Meta and from wacrm. Active broadcasts using this template will start failing on their next send. This can't be undone.",
-      "deleteLocalDesc": "\"{name}\" will be deleted from wacrm. It was never submitted to Meta, so no remote cleanup is needed.",
+      "deleteMetaDesc": "\"{name}\" will be deleted from Meta and from LabbaikWA. Active broadcasts using this template will start failing on their next send. This can't be undone.",
+      "deleteLocalDesc": "\"{name}\" will be deleted from LabbaikWA. It was never submitted to Meta, so no remote cleanup is needed.",
       "deleting": "Deleting…",
       "delete": "Delete",
       "toastLoadFailed": "Failed to load templates",
@@ -1892,7 +1967,25 @@
         "Marketing": "Marketing",
         "Utility": "Utility",
         "Authentication": "Authentication"
-      }
+      },
+      "search": "Search templates…",
+      "allStatus": "All statuses",
+      "allCategory": "All categories",
+      "duplicate": "Duplicate",
+      "duplicateTitle": "Duplicate into a new local draft (not sent to Meta)",
+      "toastDuplicated": "Template duplicated as a local draft.",
+      "toastDuplicateError": "Failed to duplicate template.",
+      "presets": "Almaz presets",
+      "presetHint": "A preset only pre-fills the builder as a local draft — nothing is sent to Meta until you choose submit for approval.",
+      "saveDraft": "Save local draft",
+      "savingDraft": "Saving draft…",
+      "toastDraftSaved": "Local draft saved. Not sent to Meta.",
+      "toastDraftError": "Failed to save local draft.",
+      "preview": "Preview",
+      "categoryMarketingHint": "Marketing: promos and offer follow-ups. Only to opted-in contacts; uses marketing message quota.",
+      "categoryUtilityHint": "Utility: transaction/service updates for existing customers, e.g. confirmations and reminders. Not for promos.",
+      "noResults": "No templates match the search/filter.",
+      "editDraft": "Edit draft"
     },
     "roles": {
       "admin": "Admin",
@@ -1914,7 +2007,7 @@
       "notConnected": "Not Connected",
       "connectedDesc": "Your access token authenticates with Meta. See Registration status below for whether webhooks are actually wired.",
       "notConnectedDesc": "Configure your Meta API credentials below to connect your WhatsApp Business account.",
-      "registered": "Registered — Meta will deliver events to wacrm",
+      "registered": "Registered — Meta will deliver events to LabbaikWA",
       "notRegistered": "Not registered — Meta will not deliver events",
       "verifyWithMeta": "Verify with Meta",
       "subscribedSince": "Subscribed since {date}. Click Verify with Meta if events stop arriving.",
@@ -1939,7 +2032,7 @@
       "twoStepPin": "Two-step verification PIN",
       "optional": "(optional)",
       "pinPlaceholder": "6-digit PIN from Meta WhatsApp Manager",
-      "pinHint": "Needed only to wire inbound messages for a production number. Set it in Meta Business Manager → WhatsApp Accounts → Phone Numbers → Two-step verification, then paste it here so wacrm can subscribe the number — otherwise Meta routes inbound events to whichever app last claimed it (the symptom that hits second numbers under a shared WABA). Meta test numbers have no PIN and are pre-registered — leave this blank for them. Leaving it blank also keeps an existing registration untouched.",
+      "pinHint": "Needed only to wire inbound messages for a production number. Set it in Meta Business Manager → WhatsApp Accounts → Phone Numbers → Two-step verification, then paste it here so LabbaikWA can subscribe the number — otherwise Meta routes inbound events to whichever app last claimed it (the symptom that hits second numbers under a shared WABA). Meta test numbers have no PIN and are pre-registered — leave this blank for them. Leaving it blank also keeps an existing registration untouched.",
       "webhookTitle": "Webhook Configuration",
       "webhookDesc": "Use this URL as your webhook callback in the Meta App Dashboard.",
       "webhookUrl": "Webhook Callback URL",
@@ -2213,7 +2306,7 @@
     },
     "aiConfig": {
       "title": "Agent setup",
-      "description": "Bring your own OpenAI, Anthropic, or OpenAI-compatible API key. wacrm calls the provider directly with your key — no per-seat AI fees, and your data stays yours. This powers AI-drafted replies in the inbox, the auto-reply bot, and the Playground.",
+      "description": "Bring your own OpenAI, Anthropic, or OpenAI-compatible API key. LabbaikWA calls the provider directly with your key — no per-seat AI fees, and your data stays yours. This powers AI-drafted replies in the inbox, the auto-reply bot, and the Playground.",
       "adminOnlyConfig": "Only admins and owners can change the AI configuration.",
       "loadFailed": "Failed to load AI configuration",
       "providerAndKey": "Provider & key",
@@ -2265,7 +2358,29 @@
       "leadIntelligence": "Lead intelligence",
       "leadIntelligenceDesc": "After auto-replies, analyse intent and lead score, tag the contact, and create/update an open deal for qualified sales leads. Uses one extra model call.",
       "dealThreshold": "Deal creation threshold",
-      "dealThresholdDesc": "Minimum lead score (0-100) for the AI to create an open deal. Deal value stays 0 until a human sets it."
+      "dealThresholdDesc": "Minimum lead score (0-100) for the AI to create an open deal. Deal value stays 0 until a human sets it.",
+      "operatingHours": "AI chatbot operating hours",
+      "operatingHoursDesc": "Outside these hours the AI does not answer. Choose what happens instead: a holding message, a handoff to a human, or silence. A matching classic keyword trigger still wins over the AI.",
+      "operatingHoursEnable": "Enable operating hours",
+      "operatingTimezone": "Timezone",
+      "operatingClosed": "Closed",
+      "operatingOpen": "Open",
+      "operatingAddRange": "Add range",
+      "operatingRemoveRange": "Remove range",
+      "outsideHoursMode": "Outside operating hours",
+      "outsideModeMessage": "Send a holding message",
+      "outsideModeHandoff": "Hand off to a human",
+      "outsideModeSilent": "Stay silent until service hours",
+      "outsideHoursMessage": "Holding message",
+      "outsideHoursMessagePlaceholder": "Thank you for contacting Almaz Tour. We will reply during our next service hours.",
+      "outsideHoursMessageHint": "Sent at most once per conversation in 12 hours, only as a 24-hour session reply.",
+      "dayMon": "Monday",
+      "dayTue": "Tuesday",
+      "dayWed": "Wednesday",
+      "dayThu": "Thursday",
+      "dayFri": "Friday",
+      "daySat": "Saturday",
+      "daySun": "Sunday"
     },
     "aiKnowledge": {
       "loadFailed": "Failed to load knowledge base",
@@ -2348,7 +2463,7 @@
     "titleJoin": "Create account & join",
     "title": "Create account",
     "descJoin": "Verify your email, then accept the invitation to join your team.",
-    "desc": "Get started with CRM Template for WhatsApp",
+    "desc": "Get started with LabbaikWA",
     "fullNameLabel": "Full name",
     "fullNamePlaceholder": "John Doe",
     "emailLabel": "Email",
@@ -2540,7 +2655,7 @@
     "lastMessage": " Last customer message: “{message}”"
   },
   "Metadata": {
-    "description": "Self-hostable CRM template for WhatsApp."
+    "description": "LabbaikWA — WhatsApp CRM for Almaz Tour."
   },
   "Currency": {
     "IDR": "Indonesian Rupiah",
@@ -2992,7 +3107,10 @@
       "nameTriggerRequired": "name and trigger_type are required"
     },
     "contacts": {
-      "tagIdRequired": "tag_id required"
+      "tagIdRequired": "tag_id required",
+      "optInStatusInvalid": "whatsapp_opt_in_status must be unknown, opted_in, or opted_out",
+      "optInSourceRequired": "An opt-in source is required when marking a contact opted in",
+      "notFound": "Contact not found"
     },
     "flows": {
       "statusInvalid": "status must be one of 'draft' | 'active' | 'archived'",
@@ -3014,7 +3132,8 @@
       "recipientsRequired": "Provide either `recipients` (preferred) or `phone_numbers` — must be a non-empty array",
       "templateNameRequired": "template_name is required",
       "templateMalformed": "Template row is malformed locally — run \"Sync from Meta\" in Settings to repair it before broadcasting.",
-      "invalidPhoneFormat": "Invalid phone number format"
+      "invalidPhoneFormat": "Invalid phone number format",
+      "notFound": "Broadcast not found"
     },
     "whatsappConfig": {
       "fetchFailed": "Failed to fetch configuration",
@@ -3025,7 +3144,7 @@
       "wabaIdDigits": "WhatsApp Business Account ID must contain only digits — copy it from Meta → WhatsApp → API Setup.",
       "pinDigits": "PIN must be exactly 6 digits.",
       "validateFailed": "Failed to validate configuration",
-      "numberLinkedElsewhere": "This WhatsApp phone number is already linked to another account on this instance. Each phone number can only be connected to one wacrm user.",
+      "numberLinkedElsewhere": "This WhatsApp phone number is already linked to another account on this instance. Each phone number can only be connected to one LabbaikWA user.",
       "encryptFailed": "Failed to encrypt token. Check that ENCRYPTION_KEY is a valid 64-character hex string in your environment variables.",
       "updateFailed": "Failed to update configuration",
       "saveFailed": "Failed to save configuration",
@@ -3082,6 +3201,71 @@
       "submitFailed": "Failed to submit template.",
       "metaApiStatus": "Meta API error: {status}",
       "syncFailed": "Failed to sync templates"
+    },
+    "contactLists": {
+      "nameRequired": "List name is required",
+      "nameExists": "A list with this name already exists",
+      "notFound": "Contact list not found",
+      "contactIdsRequired": "contact_ids must be a non-empty array"
     }
+  },
+  "ChatbotClassic": {
+    "title": "Classic Chatbot",
+    "description": "Automatic keyword replies without AI. When a keyword matches, this reply wins over the AI chatbot.",
+    "addTrigger": "Add trigger",
+    "empty": "No keyword triggers yet. Add your first one, for example the word \"price\" replying with package info.",
+    "loadFailed": "Failed to load triggers.",
+    "keywords": "Keywords",
+    "matchMode": "Match mode",
+    "matchExact": "Exact match",
+    "matchContains": "Contains",
+    "matchStartsWith": "Starts with",
+    "matchWord": "Whole word",
+    "replyType": "Reply type",
+    "replyText": "Free text",
+    "replyTemplate": "WhatsApp template",
+    "replyTextLabel": "Reply text",
+    "replyTextPlaceholder": "Assalamualaikum, thank you for contacting Almaz Tour...",
+    "templateName": "Template name",
+    "templateLanguage": "Template language",
+    "active": "Active",
+    "inactive": "Inactive",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save trigger",
+    "saving": "Saving...",
+    "name": "Trigger name",
+    "namePlaceholder": "Package price info",
+    "keywordsHint": "Separate multiple keywords with commas.",
+    "deleteTitle": "Delete this trigger?",
+    "deleteDesc": "This keyword trigger will be deleted and will no longer reply to inbound messages.",
+    "toastSaved": "Trigger saved.",
+    "toastDeleted": "Trigger deleted.",
+    "toastError": "Failed to save trigger.",
+    "complexAutomation": "This trigger has extra steps in the Automations builder; edit it there so nothing is overwritten.",
+    "openBuilder": "Open builder",
+    "replySummaryText": "Text reply",
+    "replySummaryTemplate": "Template {name}",
+    "executions": "Ran {count} times",
+    "replyList": "Choice list"
+  },
+  "WebhookLogs": {
+    "title": "Webhook history",
+    "subtitle": "Summary log of inbound Meta webhooks and outbound LabbaikWA webhooks. Payload contents are not stored.",
+    "direction": "Direction",
+    "status": "Status",
+    "event": "Event",
+    "time": "Time",
+    "http": "HTTP",
+    "error": "Error",
+    "all": "All",
+    "inbound": "Inbound",
+    "outbound": "Outbound",
+    "received": "Received",
+    "delivered": "Delivered",
+    "failed": "Failed",
+    "ignored": "Ignored",
+    "empty": "No webhook entries yet. Entries appear once a WhatsApp number is connected and events flow in or out."
   }
 }

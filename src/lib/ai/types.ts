@@ -6,6 +6,11 @@
 // whether the account is on OpenAI or Anthropic.
 // ============================================================
 
+import type {
+  OperatingHoursSchedule,
+  OutsideHoursMode,
+} from './operating-hours'
+
 export type AiProvider = 'openai' | 'anthropic' | 'openai_compatible' | 'meta_muse' | 'gemini'
 
 /**
@@ -35,6 +40,13 @@ export interface AiConfig {
   salesSystemPrompt: string | null
   leadIntelligenceEnabled: boolean
   aiDealThreshold: number
+  /** Operating-hours gate for auto-reply (migration 079). Optional so
+   *  older fixtures/callers keep working; absent means disabled. */
+  operatingHoursEnabled?: boolean
+  operatingTimezone?: string
+  operatingHours?: OperatingHoursSchedule
+  outsideHoursMode?: OutsideHoursMode
+  outsideHoursMessage?: string | null
 }
 
 /** A single conversation turn in the shape both providers accept. */

@@ -984,12 +984,13 @@ function KeywordMatchConfig({
           onChange={(e) =>
             onChange({
               ...config,
-              match_type: e.target.value as "exact" | "contains" | "word",
+              match_type: e.target.value as "exact" | "contains" | "starts_with" | "word",
             })
           }
           className="w-full rounded-md border border-border bg-muted px-2 py-1.5 text-sm text-foreground focus:outline-none"
         >
           <option value="contains">{t("config.matchContains")}</option>
+          <option value="starts_with">{t("config.matchStartsWith")}</option>
           <option value="word">{t("config.matchWord")}</option>
           <option value="exact">{t("config.matchExact")}</option>
         </select>

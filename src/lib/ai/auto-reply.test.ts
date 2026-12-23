@@ -12,7 +12,8 @@ const h = vi.hoisted(() => ({
   sendTypingIndicator: vi.fn(),
   state: {
     conv: null as Record<string, unknown> | null,
-    autoResponders: [] as { id: string }[],
+    autoResponders: [] as Record<string, unknown>[],
+    recentOutside: [] as { id: string }[],
     claim: true as boolean,
     updatePayload: null as Record<string, unknown> | null,
     updates: [] as { payload: Record<string, unknown>; isNull: string[] }[],
@@ -47,12 +48,21 @@ vi.mock('./admin-client', () => ({
         return chain
       }
       if (table === 'messages') {
+        let dedupeQuery = false
         const chain = {
           select: () => chain,
           eq: () => chain,
+          neq: () => {
+            dedupeQuery = true
+            return chain
+          },
+          gte: () => chain,
           order: () => chain,
           limit: () =>
-            Promise.resolve({ data: h.state.latestInbound, error: null }),
+            Promise.resolve({
+              data: dedupeQuery ? h.state.recentOutside : h.state.latestInbound,
+              error: null,
+            }),
         }
         return chain
       }
@@ -123,6 +133,7 @@ beforeEach(() => {
     ai_reply_count: 0,
   }
   h.state.autoResponders = []
+  h.state.recentOutside = []
   h.state.claim = true
   h.state.updatePayload = null
   h.state.updates = []
@@ -351,5 +362,87 @@ describe('dispatchInboundToAiReply — handoff', () => {
     expect(pause?.isNull).toEqual([])
     expect(assign?.payload).toEqual({ assigned_agent_id: 'agent-7' })
     expect(assign?.isNull).toEqual(['assigned_agent_id'])
+  })
+})
+
+describe('dispatchInboundToAiReply — classic keyword priority + operating hours', () => {
+  const keywordAutomation = {
+    id: 'auto-kw',
+    trigger_type: 'keyword_match',
+    trigger_config: { keywords: ['harga'], match_type: 'contains' },
+  }
+
+  it('stands down when a classic keyword trigger matches the inbound', async () => {
+    h.state.autoResponders = [keywordAutomation]
+    await dispatchInboundToAiReply({ ...ARGS, inboundText: 'Harga paket umroh?' })
+    expect(h.generateReply).not.toHaveBeenCalled()
+    expect(h.engineSendText).not.toHaveBeenCalled()
+  })
+
+  it('still answers when no classic keyword trigger matches', async () => {
+    h.state.autoResponders = [keywordAutomation]
+    await dispatchInboundToAiReply({ ...ARGS, inboundText: 'Assalamualaikum' })
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
+  })
+
+  // Wed 2026-12-23 15:00 UTC = 22:00 Asia/Jakarta, outside 08:00-21:00.
+  const outsideNow = new Date(Date.UTC(2026, 11, 23, 15))
+  const hoursConfig = (overrides: Partial<AiConfig> = {}) =>
+    aiConfig({
+      operatingHoursEnabled: true,
+      operatingTimezone: 'Asia/Jakarta',
+      operatingHours: { wed: [['08:00', '21:00']] },
+      outsideHoursMode: 'message',
+      outsideHoursMessage: 'Terima kasih, kami balas pada jam layanan.',
+      ...overrides,
+    })
+
+  it('sends the holding message outside operating hours instead of AI', async () => {
+    h.loadAiConfig.mockResolvedValue(hoursConfig())
+    await dispatchInboundToAiReply({ ...ARGS, inboundText: 'halo', now: outsideNow })
+    expect(h.generateReply).not.toHaveBeenCalled()
+    expect(h.engineSendText).toHaveBeenCalledWith(
+      expect.objectContaining({
+        text: 'Terima kasih, kami balas pada jam layanan.',
+        aiGenerated: false,
+      }),
+    )
+  })
+
+  it('does not repeat the holding message within 12 hours', async () => {
+    h.loadAiConfig.mockResolvedValue(hoursConfig())
+    h.state.recentOutside = [{ id: 'msg-1' }]
+    await dispatchInboundToAiReply({ ...ARGS, inboundText: 'halo lagi', now: outsideNow })
+    expect(h.engineSendText).not.toHaveBeenCalled()
+  })
+
+  it('stays silent outside hours in silent mode', async () => {
+    h.loadAiConfig.mockResolvedValue(hoursConfig({ outsideHoursMode: 'silent' }))
+    await dispatchInboundToAiReply({ ...ARGS, inboundText: 'halo', now: outsideNow })
+    expect(h.generateReply).not.toHaveBeenCalled()
+    expect(h.engineSendText).not.toHaveBeenCalled()
+  })
+
+  it('hands off to the configured human outside hours in handoff mode', async () => {
+    h.loadAiConfig.mockResolvedValue(
+      hoursConfig({ outsideHoursMode: 'handoff', handoffAgentId: 'agent-7' }),
+    )
+    await dispatchInboundToAiReply({ ...ARGS, inboundText: 'halo', now: outsideNow })
+    expect(h.engineSendText).not.toHaveBeenCalled()
+    expect(h.state.updatePayload).toMatchObject({ assigned_agent_id: 'agent-7' })
+    expect(h.state.updatePayload).not.toHaveProperty('ai_autoreply_disabled')
+  })
+
+  it('answers normally inside operating hours', async () => {
+    h.loadAiConfig.mockResolvedValue(hoursConfig())
+    // Wed 02:00 UTC = 09:00 Asia/Jakarta.
+    await dispatchInboundToAiReply({
+      ...ARGS,
+      inboundText: 'halo',
+      now: new Date(Date.UTC(2026, 11, 23, 2)),
+    })
+    expect(h.engineSendText).toHaveBeenCalledWith(
+      expect.objectContaining({ text: 'Hello!' }),
+    )
   })
 })

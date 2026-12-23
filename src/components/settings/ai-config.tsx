@@ -32,6 +32,12 @@ import type { AccountMember } from '@/types';
 import { fetchAccountMembers, memberLabel } from '@/lib/account/members';
 import { useTranslations } from 'next-intl';
 import { invalidateAiAccountStatus } from '@/lib/ai/account-status-cache';
+import {
+  OPERATING_DAYS,
+  type OperatingDay,
+  type OperatingHoursSchedule,
+  type OutsideHoursMode,
+} from '@/lib/ai/operating-hours';
 
 const MASKED_KEY = '••••••••••••••••';
 
@@ -86,6 +92,19 @@ export function AiConfig() {
   // Empty string = leave unassigned (shared queue).
   const [handoffAgentId, setHandoffAgentId] = useState('');
   const [members, setMembers] = useState<AccountMember[]>([]);
+  const [operatingEnabled, setOperatingEnabled] = useState(false);
+  const [operatingTimezone, setOperatingTimezone] = useState('Asia/Jakarta');
+  const [operatingHours, setOperatingHours] = useState<OperatingHoursSchedule>({
+    mon: [['08:00', '21:00']],
+    tue: [['08:00', '21:00']],
+    wed: [['08:00', '21:00']],
+    thu: [['08:00', '21:00']],
+    fri: [['08:00', '21:00']],
+    sat: [['08:00', '21:00']],
+    sun: [],
+  });
+  const [outsideMode, setOutsideMode] = useState<OutsideHoursMode>('message');
+  const [outsideMessage, setOutsideMessage] = useState('');
 
   // Guard keyed on the account (not a bare boolean) so an in-place
   // account switch — ownership transfer, multi-account membership —
@@ -116,6 +135,17 @@ export function AiConfig() {
         setAutoReplyEnabled(data.auto_reply_enabled);
         setMaxPerConversation(data.auto_reply_max_per_conversation ?? 3);
         setHandoffAgentId(data.handoff_agent_id ?? '');
+        setOperatingEnabled(data.operating_hours_enabled === true);
+        setOperatingTimezone(data.operating_timezone ?? 'Asia/Jakarta');
+        if (data.operating_hours && Object.keys(data.operating_hours).length > 0) {
+          setOperatingHours(data.operating_hours);
+        }
+        setOutsideMode(
+          data.outside_hours_mode === 'handoff' || data.outside_hours_mode === 'silent'
+            ? data.outside_hours_mode
+            : 'message',
+        );
+        setOutsideMessage(data.outside_hours_message ?? '');
         setHasStoredKey(Boolean(data.has_key));
         setApiKey(data.has_key ? MASKED_KEY : '');
         setKeyEdited(false);
@@ -175,6 +205,11 @@ export function AiConfig() {
     auto_reply_enabled: autoReplyEnabled,
     auto_reply_max_per_conversation: maxPerConversation,
     handoff_agent_id: handoffAgentId || null,
+    operating_hours_enabled: operatingEnabled,
+    operating_timezone: operatingTimezone,
+    operating_hours: operatingHours,
+    outside_hours_mode: outsideMode,
+    outside_hours_message: outsideMessage.trim() || null,
   });
 
   const handleTest = async () => {
@@ -612,6 +647,144 @@ export function AiConfig() {
                   ))}
                 </SelectContent>
               </Select>
+            </div>
+
+            <div className="space-y-3 rounded-md border border-border p-3">
+              <div className="flex items-center justify-between gap-4">
+                <div>
+                  <p className="text-sm font-medium text-foreground">{t('operatingHours')}</p>
+                  <p className="text-xs text-muted-foreground">{t('operatingHoursDesc')}</p>
+                </div>
+                <Switch
+                  checked={operatingEnabled}
+                  onCheckedChange={setOperatingEnabled}
+                  disabled={disabled || !autoReplyEnabled}
+                  aria-label={t('operatingHoursEnable')}
+                />
+              </div>
+              {operatingEnabled && (
+                <>
+                  <div className="space-y-2">
+                    <Label htmlFor="ai-operating-timezone">{t('operatingTimezone')}</Label>
+                    <Input
+                      id="ai-operating-timezone"
+                      value={operatingTimezone}
+                      onChange={(e) => setOperatingTimezone(e.target.value)}
+                      disabled={disabled}
+                      className="max-w-xs"
+                    />
+                  </div>
+                  <div className="space-y-2">
+                    {OPERATING_DAYS.map((day: OperatingDay) => {
+                      const ranges = operatingHours[day] ?? [];
+                      const dayLabel = t(
+                        `day${day.charAt(0).toUpperCase()}${day.slice(1)}` as never,
+                      );
+                      return (
+                        <div key={day} className="flex flex-wrap items-center gap-2">
+                          <span className="w-20 text-sm text-foreground">{dayLabel}</span>
+                          {ranges.length === 0 ? (
+                            <span className="text-xs text-muted-foreground">{t('operatingClosed')}</span>
+                          ) : (
+                            ranges.map((range, index) => (
+                              <span key={index} className="flex items-center gap-1">
+                                <Input
+                                  type="time"
+                                  value={range[0]}
+                                  disabled={disabled}
+                                  className="w-28"
+                                  aria-label={`${dayLabel} ${index + 1}`}
+                                  onChange={(e) => {
+                                    const next = ranges.map((r, i) =>
+                                      i === index ? [e.target.value, r[1]] as [string, string] : r,
+                                    );
+                                    setOperatingHours({ ...operatingHours, [day]: next });
+                                  }}
+                                />
+                                <span className="text-muted-foreground">–</span>
+                                <Input
+                                  type="time"
+                                  value={range[1] === '24:00' ? '23:59' : range[1]}
+                                  disabled={disabled}
+                                  className="w-28"
+                                  aria-label={`${dayLabel} ${index + 1}`}
+                                  onChange={(e) => {
+                                    const next = ranges.map((r, i) =>
+                                      i === index ? [r[0], e.target.value] as [string, string] : r,
+                                    );
+                                    setOperatingHours({ ...operatingHours, [day]: next });
+                                  }}
+                                />
+                                <Button
+                                  type="button"
+                                  variant="ghost"
+                                  size="sm"
+                                  disabled={disabled}
+                                  onClick={() =>
+                                    setOperatingHours({
+                                      ...operatingHours,
+                                      [day]: ranges.filter((_, i) => i !== index),
+                                    })
+                                  }
+                                >
+                                  {t('operatingRemoveRange')}
+                                </Button>
+                              </span>
+                            ))
+                          )}
+                          {ranges.length < 4 && (
+                            <Button
+                              type="button"
+                              variant="outline"
+                              size="sm"
+                              disabled={disabled}
+                              onClick={() =>
+                                setOperatingHours({
+                                  ...operatingHours,
+                                  [day]: [...ranges, ['08:00', '21:00']],
+                                })
+                              }
+                            >
+                              {t('operatingAddRange')}
+                            </Button>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                  <div className="space-y-2">
+                    <Label htmlFor="ai-outside-mode">{t('outsideHoursMode')}</Label>
+                    <Select
+                      value={outsideMode}
+                      onValueChange={(v) => setOutsideMode(v as OutsideHoursMode)}
+                      disabled={disabled}
+                    >
+                      <SelectTrigger id="ai-outside-mode">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="message">{t('outsideModeMessage')}</SelectItem>
+                        <SelectItem value="handoff">{t('outsideModeHandoff')}</SelectItem>
+                        <SelectItem value="silent">{t('outsideModeSilent')}</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  {outsideMode === 'message' && (
+                    <div className="space-y-2">
+                      <Label htmlFor="ai-outside-message">{t('outsideHoursMessage')}</Label>
+                      <Textarea
+                        id="ai-outside-message"
+                        value={outsideMessage}
+                        onChange={(e) => setOutsideMessage(e.target.value)}
+                        placeholder={t('outsideHoursMessagePlaceholder')}
+                        rows={3}
+                        disabled={disabled}
+                      />
+                      <p className="text-xs text-muted-foreground">{t('outsideHoursMessageHint')}</p>
+                    </div>
+                  )}
+                </>
+              )}
             </div>
           </CardContent>
         </Card>

@@ -1,6 +1,6 @@
-import type { AccountRole } from "@/lib/auth/roles";
-import type { InteractiveMessagePayload } from "@/lib/whatsapp/interactive";
-import type { ContactReferralSource } from "@/lib/contacts/referral-source";
+import type { AccountRole } from '@/lib/auth/roles';
+import type { InteractiveMessagePayload } from '@/lib/whatsapp/interactive';
+import type { ContactReferralSource } from '@/lib/contacts/referral-source';
 
 export type {
   InteractiveMessagePayload,
@@ -9,7 +9,7 @@ export type {
   InteractiveButton,
   InteractiveListRow,
   InteractiveListSection,
-} from "@/lib/whatsapp/interactive";
+} from '@/lib/whatsapp/interactive';
 
 export interface Profile {
   id: string;
@@ -88,7 +88,7 @@ export interface AccountInvitation {
   id: string;
   account_id: string;
   /** Roles offered via invite — owner is never offered. */
-  role: Exclude<AccountRole, "owner">;
+  role: Exclude<AccountRole, 'owner'>;
   created_by_user_id: string | null;
   label: string | null;
   created_at: string;
@@ -121,6 +121,12 @@ export interface Contact {
   company?: string;
   avatar_url?: string;
   referral_source?: ContactReferralSource | null;
+  /** WhatsApp marketing opt-in (migration 079). Marketing campaigns
+   *  only send to 'opted_in'; legacy contacts start as 'unknown'. */
+  whatsapp_opt_in_status?: 'unknown' | 'opted_in' | 'opted_out';
+  whatsapp_opt_in_source?: string | null;
+  whatsapp_opt_in_at?: string | null;
+  whatsapp_opt_out_at?: string | null;
   referral_received_at?: string | null;
   created_at: string;
   updated_at: string;
@@ -135,6 +141,17 @@ export interface Tag {
   name: string;
   color: string;
   created_at: string;
+}
+
+export interface ContactList {
+  id: string;
+  account_id: string;
+  name: string;
+  description?: string | null;
+  created_by?: string | null;
+  member_count?: number;
+  created_at: string;
+  updated_at: string;
 }
 
 export interface ContactTag {
@@ -241,7 +258,8 @@ export type ContentType =
   | 'template'
   /** Customer tapped a reply button or list row on a message we sent. */
   | 'interactive';
-export type MessageStatus = 'sending' | 'sent' | 'delivered' | 'read' | 'failed';
+export type MessageStatus =
+  'sending' | 'sent' | 'delivered' | 'read' | 'failed';
 
 export interface Message {
   id: string;
@@ -422,8 +440,16 @@ export interface Deal {
   assignee?: Profile;
 }
 
-export type BroadcastStatus = 'draft' | 'scheduled' | 'sending' | 'sent' | 'failed';
-export type RecipientStatus = 'pending' | 'sent' | 'delivered' | 'read' | 'replied' | 'failed';
+export type BroadcastStatus =
+  | 'draft'
+  | 'scheduled'
+  | 'sending'
+  | 'paused'
+  | 'sent'
+  | 'failed'
+  | 'cancelled';
+export type RecipientStatus =
+  'pending' | 'sent' | 'delivered' | 'read' | 'replied' | 'failed';
 
 export interface Broadcast {
   id: string;
@@ -434,6 +460,12 @@ export interface Broadcast {
   template_variables?: Record<string, unknown>;
   audience_filter?: Record<string, unknown>;
   scheduled_at?: string;
+  /** IANA timezone the schedule was entered in (migration 079). */
+  timezone?: string;
+  contact_list_id?: string | null;
+  paused_at?: string | null;
+  cancelled_at?: string | null;
+  duplicated_from_id?: string | null;
   status: BroadcastStatus;
   total_recipients: number;
   sent_count: number;
@@ -526,7 +558,7 @@ export interface KeywordMatchTriggerConfig {
    * semantics. Flows carry their own keyword config and stay
    * substring-only (`@/lib/flows/types`).
    */
-  match_type: 'exact' | 'contains' | 'word';
+  match_type: 'exact' | 'contains' | 'starts_with' | 'word';
   case_sensitive?: boolean;
 }
 
@@ -570,8 +602,10 @@ export interface SendMessageStepConfig {
 export interface InteractiveStepOptions {
   wait_for_reply?: boolean;
 }
-export type SendButtonsStepConfig = InteractiveMessagePayload & InteractiveStepOptions;
-export type SendListStepConfig = InteractiveMessagePayload & InteractiveStepOptions;
+export type SendButtonsStepConfig = InteractiveMessagePayload &
+  InteractiveStepOptions;
+export type SendListStepConfig = InteractiveMessagePayload &
+  InteractiveStepOptions;
 
 export interface SendTemplateStepConfig {
   template_name: string;
@@ -614,10 +648,7 @@ export interface WaitStepConfig {
 }
 
 export type ConditionSubject =
-  | 'contact_field'
-  | 'tag_presence'
-  | 'message_content'
-  | 'time_of_day';
+  'contact_field' | 'tag_presence' | 'message_content' | 'time_of_day';
 
 export interface ConditionStepConfig {
   subject: ConditionSubject;

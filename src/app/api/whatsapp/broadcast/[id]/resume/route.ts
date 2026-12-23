@@ -73,6 +73,21 @@ export async function POST(
     // from the same 'pending' rows and message everyone twice — and a
     // WhatsApp message cannot be recalled. The claim is one conditional
     // UPDATE, so exactly one caller wins.
+    // A paused campaign resumes through this same lease-guarded path;
+    // a cancelled one must never send again.
+    const { data: existing } = await supabase
+      .from('broadcasts')
+      .select('status')
+      .eq('id', id)
+      .eq('account_id', accountId)
+      .maybeSingle();
+    if (existing?.status === 'cancelled') {
+      return NextResponse.json(
+        { error: 'Campaign was cancelled', code: 'conflict' },
+        { status: 409 }
+      );
+    }
+
     const claimed = await claimBroadcastDelivery(supabase, accountId, id);
     if (!claimed) {
       return NextResponse.json(

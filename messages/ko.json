@@ -17,7 +17,7 @@
     "linkInvalid": "이 링크로는 로그인할 수 없습니다. 이메일 인증 중이었다면 이미 인증이 완료되었을 수 있으니 아래에서 로그인하세요. 비밀번호 재설정은 새 링크를 요청한 뒤 요청한 브라우저에서 열어 주세요."
   },
   "Sidebar": {
-    "title": "WhatsApp용 CRM 템플릿",
+    "title": "LabbaikWA",
     "primaryNav": "기본 메뉴",
     "dashboard": "대시보드",
     "inbox": "인박스",
@@ -41,7 +41,10 @@
     "defaultAvatar": "아바타",
     "menuProfile": "프로필",
     "menuSettings": "설정",
-    "menuSignOut": "로그아웃"
+    "menuSignOut": "로그아웃",
+    "chatbot": "Classic Chatbot",
+    "webhookLogs": "Webhook history",
+    "templates": "템플릿"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -325,6 +328,22 @@
         "hoursOnly": "{value}시간",
         "days": "{value}일 {remainder}시간",
         "daysOnly": "{value}일"
+      },
+      "quickActions": {
+        "title": "Quick actions",
+        "newCampaign": "Create campaign",
+        "contacts": "Contacts",
+        "templates": "Templates",
+        "chatbot": "Classic chatbot"
+      },
+      "numberStatus": {
+        "title": "WhatsApp number status",
+        "quality": "Number quality",
+        "limit": "Messaging limit",
+        "checkedAt": "Last checked {time}",
+        "notConnected": "No WhatsApp number is connected yet, so quality and messaging limit cannot be shown.",
+        "connect": "Connect a number",
+        "unavailable": "Number status cannot be checked with Meta right now."
       }
     }
   },
@@ -610,7 +629,18 @@
       "toastBulkDeleted": "연락처 {count}개가 삭제되었습니다",
       "filterByTag": "{name}(으)로 필터링",
       "removeTagFilter": "{name} 필터 제거",
-      "selectContact": "{name} 선택"
+      "selectContact": "{name} 선택",
+      "addToList": "목록에 추가",
+      "optIn": "Opt-in",
+      "optInUnknown": "알 수 없음",
+      "optedIn": "Opted in",
+      "optedOut": "Opted out",
+      "markOptedIn": "Opt-in으로 표시",
+      "markOptedOut": "Opt-out으로 표시",
+      "optInSourcePrompt": "Opt-in 출처",
+      "toastOptInSaved": "Opt-in 상태가 저장되었습니다",
+      "toastAddedToList": "연락처 {count}개가 목록에 추가되었습니다",
+      "noListsYet": "아직 목록이 없습니다. 브로드캐스트 마법사에서 만드세요."
     },
     "form": {
       "addTitle": "연락처 추가",
@@ -943,7 +973,9 @@
       "delivered": "전달됨",
       "read": "읽음",
       "replied": "응답함",
-      "unknown": "알 수 없음"
+      "unknown": "알 수 없음",
+      "paused": "일시 중지",
+      "cancelled": "취소됨"
     },
     "detail": {
       "backToBroadcasts": "브로드캐스트로 돌아가기",
@@ -993,7 +1025,22 @@
       "toastResumeStartedCapped": "{count}명에게 백그라운드로 발송 중입니다. 나머지 {remaining}명은 한 번 더 실행해야 합니다.",
       "toastResumeFailed": "이어서 발송할 수 없습니다: {error}",
       "unknownError": "알 수 없는 오류",
-      "unknownContact": "알 수 없음"
+      "unknownContact": "알 수 없음",
+      "scheduledFor": "{date} 예약 ({timezone})",
+      "downloadReport": "보고서 CSV 다운로드",
+      "pauseCampaign": "Pause campaign",
+      "resumeCampaign": "Resume campaign",
+      "cancelCampaign": "Cancel campaign",
+      "duplicateCampaign": "Duplicate as draft",
+      "pausedBanner": "Campaign paused. Recipients not yet sent wait until the campaign is resumed.",
+      "cancelledBanner": "Campaign cancelled and will not be sent again.",
+      "toastPaused": "Campaign paused.",
+      "toastResumed": "Campaign resumed.",
+      "toastCancelled": "Campaign cancelled.",
+      "toastDuplicated": "Campaign duplicated as a new draft.",
+      "toastActionFailed": "Campaign action failed.",
+      "cancelConfirmTitle": "Cancel this campaign?",
+      "cancelConfirmDesc": "Recipients not yet sent will not receive this campaign. Messages already sent cannot be recalled."
     },
     "new": {
       "title": "새 브로드캐스트",
@@ -1011,7 +1058,9 @@
       "toastDraftSaved": "초안이 저장되었습니다",
       "broadcastFailed": "브로드캐스트 실패",
       "toastSendTakenOver": "다른 전송 작업이 이 브로드캐스트를 넘겨받아 이 탭에서는 전송을 중단했습니다. 브로드캐스트를 열어 진행 상황을 확인하세요.",
-      "toastSendInterrupted": "서버 연결이 끊겨 전송이 중단되었습니다. 브로드캐스트를 열고 이어서 발송을 눌러 남은 수신자에게 보내세요. 버튼은 5분 이내에 표시됩니다."
+      "toastSendInterrupted": "서버 연결이 끊겨 전송이 중단되었습니다. 브로드캐스트를 열고 이어서 발송을 눌러 남은 수신자에게 보내세요. 버튼은 5분 이내에 표시됩니다.",
+      "toastScheduled": "opt-in 수신자 {count}명에게 예약되었습니다. {filtered}명 제외.",
+      "toastListSent": "opt-in 수신자 {count}명에게 발송이 시작되었습니다. {filtered}명 제외."
     },
     "wizard": {
       "next": "다음",
@@ -1031,7 +1080,8 @@
           "all": "전체 연락처",
           "tags": "태그로 필터링",
           "customField": "커스텀 필드",
-          "csv": "CSV 업로드"
+          "csv": "CSV 업로드",
+          "list": "연락처 목록"
         },
         "allDesc": "데이터베이스의 전체 연락처 {count}명에게 보냅니다.",
         "allDescLoading": "데이터베이스의 전체 연락처에게 보냅니다.",
@@ -1064,7 +1114,15 @@
         "audienceSummary": "대상 요약",
         "calculating": "계산 중…",
         "estimatedRecipients": "예상 수신자",
-        "selectTypeForEstimate": "예상치를 보려면 대상 유형을 선택하세요."
+        "selectTypeForEstimate": "예상치를 보려면 대상 유형을 선택하세요.",
+        "listDesc": "명시적 목록으로 보냅니다. 마케팅 템플릿은 opt-in이 기록된 멤버에게만 도달합니다.",
+        "selectList": "연락처 목록 선택",
+        "noLists": "아직 목록이 없습니다. 아래에서 만들고 연락처 페이지에서 멤버를 추가하세요.",
+        "newListPlaceholder": "새 목록 이름",
+        "createList": "목록 만들기",
+        "listCreated": "목록이 생성되었습니다",
+        "listCreateFailed": "목록을 만들지 못했습니다",
+        "membersCount": "멤버 {count}명"
       },
       "personalize": {
         "title": "변수 개인화",
@@ -1101,7 +1159,8 @@
           "company": "회사"
         },
         "sampleName": "홍길동",
-        "sampleCompany": "예시 주식회사"
+        "sampleCompany": "예시 주식회사",
+        "emptyValueWarning": "이 미리보기 수신자에게 {keys} 값이 비어 있습니다. 서버가 예약/발송 전에 모든 수신자를 확인합니다."
       },
       "scheduleSend": {
         "title": "검토 및 전송",
@@ -1126,7 +1185,22 @@
         "estimatedReach": "예상 도달 수",
         "language": "언어",
         "confirmTitle": "브로드캐스트 확인",
-        "confirmDesc": "<b>{template}</b> 템플릿으로 연락처 <b>{count, number}</b>명에게 이 브로드캐스트를 보내려고 합니다. 이 작업은 되돌릴 수 없습니다."
+        "confirmDesc": "<b>{template}</b> 템플릿으로 연락처 <b>{count, number}</b>명에게 이 브로드캐스트를 보내려고 합니다. 이 작업은 되돌릴 수 없습니다.",
+        "audienceList": "연락처 목록",
+        "sendMode": "발송 시점",
+        "sendNowMode": "지금 보내기",
+        "scheduleMode": "예약",
+        "scheduleAt": "발송 시간 (Asia/Jakarta)",
+        "scheduleButton": "브로드캐스트 예약",
+        "confirmScheduleTitle": "예약 확인",
+        "confirmScheduleDesc": "이 브로드캐스트는 예약 시간에 opt-in 멤버에게 발송됩니다.",
+        "optInNote": "마케팅 템플릿은 opt-in이 기록된 멤버에게만 도달합니다.",
+        "testTitle": "테스트 브로드캐스트",
+        "testDesc": "먼저 본인 번호로 이 템플릿을 보내 확인하세요.",
+        "testPhonePlaceholder": "본인 번호",
+        "testButton": "테스트 보내기",
+        "testSent": "테스트 메시지가 발송되었습니다",
+        "testFailed": "테스트 발송 실패"
       }
     },
     "sending": {
@@ -1371,7 +1445,8 @@
         "matchExact": "정확히 일치",
         "waitForReply": "계속하기 전에 답장 기다리기",
         "waitForReplyHint": "고객이 버튼을 누르거나 답장할 때까지 여기서 멈춥니다(최대 24시간). 이후 단계(메시지 내용 조건 포함)는 그 답장을 사용합니다.",
-        "closeConversationHint": "대화 상태를 \"닫힘\"으로 설정합니다. 추가 설정이 필요 없습니다."
+        "closeConversationHint": "대화 상태를 \"닫힘\"으로 설정합니다. 추가 설정이 필요 없습니다.",
+        "matchStartsWith": "Starts with"
       },
       "preview": {
         "noText": "아직 텍스트 없음",
@@ -1723,7 +1798,7 @@
       "done": "완료",
       "dialogTitle": "팀원 초대",
       "networkError": "서버에 연결할 수 없습니다. 다시 시도할까요?",
-      "fallbackAccountName": "우리 wacrm 계정",
+      "fallbackAccountName": "우리 LabbaikWA 계정",
       "dialogDesc": "일회용 초대 링크를 생성합니다. WhatsApp, Slack 등 원하는 채널로 공유하세요 — 이메일 서비스가 필요하지 않습니다.",
       "roleLabel": "역할",
       "validForLabel": "링크 유효 기간",
@@ -1740,7 +1815,7 @@
       "labelTooLong": "라벨은 {max}자 이하여야 합니다",
       "copied": "초대 링크가 복사되었습니다",
       "clipboardBlocked": "클립보드 접근이 차단되었습니다 — 링크를 직접 복사하세요",
-      "whatsappMessage": "이 링크(유효 기간 {expiresInDays}일)로 wacrm의 {accountName}에 참여하세요: {url}",
+      "whatsappMessage": "이 링크(유효 기간 {expiresInDays}일)로 LabbaikWA의 {accountName}에 참여하세요: {url}",
       "createFailed": "초대를 만들지 못했습니다"
     },
     "tagsAndFields": {
@@ -1861,8 +1936,8 @@
       "saveResubmit": "저장 & 재제출",
       "submitApproval": "승인 요청",
       "deleteDialogTitle": "템플릿을 삭제하시겠습니까?",
-      "deleteMetaDesc": "\"{name}\"이(가) Meta와 wacrm에서 삭제됩니다. 이 템플릿을 사용하는 활성 브로드캐스트는 다음 전송부터 실패하기 시작합니다. 되돌릴 수 없습니다.",
-      "deleteLocalDesc": "\"{name}\"이(가) wacrm에서 삭제됩니다. Meta에 제출된 적이 없으므로 별도의 원격 정리가 필요하지 않습니다.",
+      "deleteMetaDesc": "\"{name}\"이(가) Meta와 LabbaikWA에서 삭제됩니다. 이 템플릿을 사용하는 활성 브로드캐스트는 다음 전송부터 실패하기 시작합니다. 되돌릴 수 없습니다.",
+      "deleteLocalDesc": "\"{name}\"이(가) LabbaikWA에서 삭제됩니다. Meta에 제출된 적이 없으므로 별도의 원격 정리가 필요하지 않습니다.",
       "deleting": "삭제 중…",
       "delete": "삭제",
       "toastLoadFailed": "템플릿을 불러오지 못했습니다",
@@ -1892,7 +1967,25 @@
         "Marketing": "마케팅",
         "Utility": "유틸리티",
         "Authentication": "인증"
-      }
+      },
+      "search": "템플릿 검색…",
+      "allStatus": "모든 상태",
+      "allCategory": "모든 카테고리",
+      "duplicate": "복제",
+      "duplicateTitle": "새 로컬 초안으로 복제 (Meta로 전송되지 않음)",
+      "toastDuplicated": "템플릿이 로컬 초안으로 복제되었습니다.",
+      "toastDuplicateError": "템플릿 복제에 실패했습니다.",
+      "presets": "Almaz 프리셋",
+      "presetHint": "프리셋은 로컬 초안으로 작성 도구만 채웁니다. 승인 제출을 선택하기 전에는 Meta로 전송되지 않습니다.",
+      "saveDraft": "로컬 초안 저장",
+      "savingDraft": "초안 저장 중…",
+      "toastDraftSaved": "로컬 초안이 저장되었습니다. Meta로 전송되지 않았습니다.",
+      "toastDraftError": "로컬 초안 저장에 실패했습니다.",
+      "preview": "미리보기",
+      "categoryMarketingHint": "마케팅: 프로모션과 제안 후속 조치. 옵트인 연락처에게만 보낼 수 있습니다.",
+      "categoryUtilityHint": "유틸리티: 기존 고객 대상 거래/서비스 안내입니다. 프로모션용이 아닙니다.",
+      "noResults": "검색/필터와 일치하는 템플릿이 없습니다.",
+      "editDraft": "초안 편집"
     },
     "roles": {
       "admin": "관리자",
@@ -1914,7 +2007,7 @@
       "notConnected": "연결되지 않음",
       "connectedDesc": "액세스 토큰으로 Meta 인증이 완료되었습니다. 웹훅이 실제로 연결되었는지는 아래 등록 상태를 확인하세요.",
       "notConnectedDesc": "아래에서 Meta API 자격 증명을 설정해 WhatsApp 비즈니스 계정을 연결하세요.",
-      "registered": "등록됨 — Meta가 wacrm으로 이벤트를 전달합니다",
+      "registered": "등록됨 — Meta가 LabbaikWA으로 이벤트를 전달합니다",
       "notRegistered": "등록되지 않음 — Meta가 이벤트를 전달하지 않습니다",
       "verifyWithMeta": "Meta로 확인",
       "subscribedSince": "{date}부터 구독 중입니다. 이벤트가 더 이상 도착하지 않으면 Meta로 확인을 클릭하세요.",
@@ -1939,7 +2032,7 @@
       "twoStepPin": "2단계 인증 PIN",
       "optional": "(선택)",
       "pinPlaceholder": "Meta WhatsApp 관리자에서 발급받은 6자리 PIN",
-      "pinHint": "프로덕션 번호의 수신 메시지를 연결하려면 필요합니다. Meta 비즈니스 관리자 → WhatsApp 계정 → 전화번호 → 2단계 인증에서 설정한 뒤 여기에 붙여넣으면 wacrm이 해당 번호를 구독할 수 있습니다 — 그렇지 않으면 Meta는 마지막으로 이 번호를 등록한 앱으로 수신 이벤트를 보냅니다(공유 WABA 하의 두 번째 번호에서 흔히 발생하는 증상입니다). Meta 테스트 번호는 PIN이 없고 이미 등록되어 있으므로 이 필드를 비워두세요. 비워두면 기존 등록도 그대로 유지됩니다.",
+      "pinHint": "프로덕션 번호의 수신 메시지를 연결하려면 필요합니다. Meta 비즈니스 관리자 → WhatsApp 계정 → 전화번호 → 2단계 인증에서 설정한 뒤 여기에 붙여넣으면 LabbaikWA이 해당 번호를 구독할 수 있습니다 — 그렇지 않으면 Meta는 마지막으로 이 번호를 등록한 앱으로 수신 이벤트를 보냅니다(공유 WABA 하의 두 번째 번호에서 흔히 발생하는 증상입니다). Meta 테스트 번호는 PIN이 없고 이미 등록되어 있으므로 이 필드를 비워두세요. 비워두면 기존 등록도 그대로 유지됩니다.",
       "webhookTitle": "웹훅 설정",
       "webhookDesc": "Meta 앱 대시보드의 웹훅 콜백으로 이 URL을 사용하세요.",
       "webhookUrl": "웹훅 콜백 URL",
@@ -2213,7 +2306,7 @@
     },
     "aiConfig": {
       "title": "에이전트 설정",
-      "description": "OpenAI, Anthropic 또는 OpenAI 호환 API 키를 직접 사용하세요. wacrm은 입력한 키로 제공업체를 직접 호출하므로 좌석당 AI 요금이 없으며 데이터는 그대로 유지됩니다. 받은 키는 받은편지함 AI 초안, 자동 응답 봇, Playground에 사용됩니다.",
+      "description": "OpenAI, Anthropic 또는 OpenAI 호환 API 키를 직접 사용하세요. LabbaikWA은 입력한 키로 제공업체를 직접 호출하므로 좌석당 AI 요금이 없으며 데이터는 그대로 유지됩니다. 받은 키는 받은편지함 AI 초안, 자동 응답 봇, Playground에 사용됩니다.",
       "adminOnlyConfig": "관리자와 소유자만 AI 설정을 변경할 수 있습니다.",
       "loadFailed": "AI 설정을 불러오지 못했습니다",
       "providerAndKey": "공급자 & 키",
@@ -2265,7 +2358,29 @@
       "leadIntelligence": "Lead intelligence",
       "leadIntelligenceDesc": "After auto-replies, analyse intent and lead score, tag the contact, and create/update an open deal for qualified sales leads. Uses one extra model call.",
       "dealThreshold": "Deal creation threshold",
-      "dealThresholdDesc": "Minimum lead score (0-100) for the AI to create an open deal. Deal value stays 0 until a human sets it."
+      "dealThresholdDesc": "Minimum lead score (0-100) for the AI to create an open deal. Deal value stays 0 until a human sets it.",
+      "operatingHours": "AI chatbot operating hours",
+      "operatingHoursDesc": "Outside these hours the AI does not answer. Choose what happens instead: a holding message, a handoff to a human, or silence. A matching classic keyword trigger still wins over the AI.",
+      "operatingHoursEnable": "Enable operating hours",
+      "operatingTimezone": "Timezone",
+      "operatingClosed": "Closed",
+      "operatingOpen": "Open",
+      "operatingAddRange": "Add range",
+      "operatingRemoveRange": "Remove range",
+      "outsideHoursMode": "Outside operating hours",
+      "outsideModeMessage": "Send a holding message",
+      "outsideModeHandoff": "Hand off to a human",
+      "outsideModeSilent": "Stay silent until service hours",
+      "outsideHoursMessage": "Holding message",
+      "outsideHoursMessagePlaceholder": "Thank you for contacting Almaz Tour. We will reply during our next service hours.",
+      "outsideHoursMessageHint": "Sent at most once per conversation in 12 hours, only as a 24-hour session reply.",
+      "dayMon": "Monday",
+      "dayTue": "Tuesday",
+      "dayWed": "Wednesday",
+      "dayThu": "Thursday",
+      "dayFri": "Friday",
+      "daySat": "Saturday",
+      "daySun": "Sunday"
     },
     "aiKnowledge": {
       "loadFailed": "지식베이스를 불러오지 못했습니다",
@@ -2348,7 +2463,7 @@
     "titleJoin": "계정 만들고 참여하기",
     "title": "계정 만들기",
     "descJoin": "이메일을 인증한 뒤 초대를 수락해 팀에 참여하세요.",
-    "desc": "WhatsApp용 CRM Template을 시작하세요",
+    "desc": "LabbaikWA를 시작하세요",
     "fullNameLabel": "이름",
     "fullNamePlaceholder": "홍길동",
     "emailLabel": "이메일",
@@ -2540,7 +2655,7 @@
     "lastMessage": " 고객의 마지막 메시지: “{message}”"
   },
   "Metadata": {
-    "description": "직접 호스팅할 수 있는 WhatsApp용 CRM 템플릿입니다."
+    "description": "LabbaikWA — Almaz Tour를 위한 WhatsApp CRM입니다."
   },
   "Currency": {
     "IDR": "인도네시아 루피아",
@@ -2992,7 +3107,10 @@
       "nameTriggerRequired": "이름과 트리거는 필수입니다"
     },
     "contacts": {
-      "tagIdRequired": "tag_id는 필수입니다"
+      "tagIdRequired": "tag_id는 필수입니다",
+      "optInStatusInvalid": "whatsapp_opt_in_status는 unknown, opted_in 또는 opted_out이어야 합니다",
+      "optInSourceRequired": "연락처를 opted_in으로 표시할 때는 opt-in 출처가 필요합니다",
+      "notFound": "연락처를 찾을 수 없습니다"
     },
     "flows": {
       "statusInvalid": "상태는 'draft', 'active', 'archived' 중 하나여야 합니다",
@@ -3014,7 +3132,8 @@
       "recipientsRequired": "`recipients`(권장) 또는 `phone_numbers`를 제공하세요 — 비어 있지 않은 배열이어야 합니다",
       "templateNameRequired": "템플릿 이름은 필수입니다",
       "templateMalformed": "로컬 템플릿 데이터가 손상되었습니다 — 브로드캐스트 전에 설정에서 \"Meta에서 동기화\"를 실행해 복구하세요.",
-      "invalidPhoneFormat": "전화번호 형식이 올바르지 않습니다"
+      "invalidPhoneFormat": "전화번호 형식이 올바르지 않습니다",
+      "notFound": "브로드캐스트를 찾을 수 없습니다"
     },
     "whatsappConfig": {
       "fetchFailed": "설정을 가져오지 못했습니다",
@@ -3025,7 +3144,7 @@
       "wabaIdDigits": "WhatsApp Business Account ID는 숫자만 포함해야 합니다 — Meta → WhatsApp → API Setup에서 복사하세요.",
       "pinDigits": "PIN은 정확히 6자리여야 합니다.",
       "validateFailed": "설정을 검증하지 못했습니다",
-      "numberLinkedElsewhere": "이 WhatsApp 전화번호는 이미 이 인스턴스의 다른 계정에 연결되어 있습니다. 각 전화번호는 하나의 wacrm 사용자에만 연결할 수 있습니다.",
+      "numberLinkedElsewhere": "이 WhatsApp 전화번호는 이미 이 인스턴스의 다른 계정에 연결되어 있습니다. 각 전화번호는 하나의 LabbaikWA 사용자에만 연결할 수 있습니다.",
       "encryptFailed": "토큰을 암호화하지 못했습니다. 환경 변수의 ENCRYPTION_KEY가 유효한 64자 16진수 문자열인지 확인하세요.",
       "updateFailed": "설정을 업데이트하지 못했습니다",
       "saveFailed": "설정을 저장하지 못했습니다",
@@ -3082,6 +3201,71 @@
       "submitFailed": "템플릿을 제출하지 못했습니다.",
       "metaApiStatus": "Meta API 오류: {status}",
       "syncFailed": "템플릿을 동기화하지 못했습니다"
+    },
+    "contactLists": {
+      "nameRequired": "목록 이름이 필요합니다",
+      "nameExists": "이 이름의 목록이 이미 있습니다",
+      "notFound": "연락처 목록을 찾을 수 없습니다",
+      "contactIdsRequired": "contact_ids는 비어 있지 않은 배열이어야 합니다"
     }
+  },
+  "ChatbotClassic": {
+    "title": "Classic Chatbot",
+    "description": "Automatic keyword replies without AI. When a keyword matches, this reply wins over the AI chatbot.",
+    "addTrigger": "Add trigger",
+    "empty": "No keyword triggers yet. Add your first one, for example the word \"price\" replying with package info.",
+    "loadFailed": "Failed to load triggers.",
+    "keywords": "Keywords",
+    "matchMode": "Match mode",
+    "matchExact": "Exact match",
+    "matchContains": "Contains",
+    "matchStartsWith": "Starts with",
+    "matchWord": "Whole word",
+    "replyType": "Reply type",
+    "replyText": "Free text",
+    "replyTemplate": "WhatsApp template",
+    "replyTextLabel": "Reply text",
+    "replyTextPlaceholder": "Assalamualaikum, thank you for contacting Almaz Tour...",
+    "templateName": "Template name",
+    "templateLanguage": "Template language",
+    "active": "Active",
+    "inactive": "Inactive",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save trigger",
+    "saving": "Saving...",
+    "name": "Trigger name",
+    "namePlaceholder": "Package price info",
+    "keywordsHint": "Separate multiple keywords with commas.",
+    "deleteTitle": "Delete this trigger?",
+    "deleteDesc": "This keyword trigger will be deleted and will no longer reply to inbound messages.",
+    "toastSaved": "Trigger saved.",
+    "toastDeleted": "Trigger deleted.",
+    "toastError": "Failed to save trigger.",
+    "complexAutomation": "This trigger has extra steps in the Automations builder; edit it there so nothing is overwritten.",
+    "openBuilder": "Open builder",
+    "replySummaryText": "Text reply",
+    "replySummaryTemplate": "Template {name}",
+    "executions": "Ran {count} times",
+    "replyList": "선택 목록"
+  },
+  "WebhookLogs": {
+    "title": "Webhook history",
+    "subtitle": "Summary log of inbound Meta webhooks and outbound LabbaikWA webhooks. Payload contents are not stored.",
+    "direction": "Direction",
+    "status": "Status",
+    "event": "Event",
+    "time": "Time",
+    "http": "HTTP",
+    "error": "Error",
+    "all": "All",
+    "inbound": "Inbound",
+    "outbound": "Outbound",
+    "received": "Received",
+    "delivered": "Delivered",
+    "failed": "Failed",
+    "ignored": "Ignored",
+    "empty": "No webhook entries yet. Entries appear once a WhatsApp number is connected and events flow in or out."
   }
 }

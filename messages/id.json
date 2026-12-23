@@ -17,7 +17,7 @@
     "linkInvalid": "Tautan itu tidak dapat digunakan untuk masuk. Jika Anda sedang mengonfirmasi email, email Anda mungkin sudah terverifikasi — silakan masuk di bawah ini. Untuk mengatur ulang kata sandi, minta tautan baru dan buka tautan tersebut di browser yang sama dengan yang Anda gunakan untuk memintanya."
   },
   "Sidebar": {
-    "title": "Template CRM untuk WhatsApp",
+    "title": "LabbaikWA",
     "primaryNav": "Utama",
     "dashboard": "Dasbor",
     "inbox": "Kotak Masuk",
@@ -41,7 +41,10 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Profil",
     "menuSettings": "Pengaturan",
-    "menuSignOut": "Keluar"
+    "menuSignOut": "Keluar",
+    "chatbot": "Chatbot Klasik",
+    "webhookLogs": "Riwayat Webhook",
+    "templates": "Template"
   },
   "Header": {
     "dashboard": "Dasbor",
@@ -325,6 +328,22 @@
         "hoursOnly": "{value} jam",
         "days": "{value} hari {remainder} jam",
         "daysOnly": "{value} hari"
+      },
+      "quickActions": {
+        "title": "Aksi cepat",
+        "newCampaign": "Buat kampanye",
+        "contacts": "Kontak",
+        "templates": "Template",
+        "chatbot": "Chatbot klasik"
+      },
+      "numberStatus": {
+        "title": "Status nomor WhatsApp",
+        "quality": "Kualitas nomor",
+        "limit": "Batas kirim",
+        "checkedAt": "Terakhir diperiksa {time}",
+        "notConnected": "Nomor WhatsApp belum tersambung, jadi kualitas dan batas kirim belum bisa ditampilkan.",
+        "connect": "Sambungkan nomor",
+        "unavailable": "Status nomor belum bisa diperiksa dari Meta saat ini."
       }
     }
   },
@@ -610,7 +629,18 @@
       "toastBulkDeleted": "{count} kontak dihapus",
       "filterByTag": "Filter berdasarkan {name}",
       "removeTagFilter": "Hapus filter {name}",
-      "selectContact": "Pilih {name}"
+      "selectContact": "Pilih {name}",
+      "addToList": "Tambah ke list",
+      "optIn": "Opt-in",
+      "optInUnknown": "Belum tercatat",
+      "optedIn": "Opt-in",
+      "optedOut": "Opt-out",
+      "markOptedIn": "Tandai opt-in",
+      "markOptedOut": "Tandai opt-out",
+      "optInSourcePrompt": "Sumber opt-in (mis. formulir pendaftaran, persetujuan chat)",
+      "toastOptInSaved": "Status opt-in disimpan",
+      "toastAddedToList": "{count} kontak ditambahkan ke list",
+      "noListsYet": "Belum ada list kontak. Buat satu di wizard siaran."
     },
     "form": {
       "addTitle": "Tambah Kontak",
@@ -943,7 +973,9 @@
       "delivered": "Diterima",
       "read": "Dibaca",
       "replied": "Dibalas",
-      "unknown": "Tidak diketahui"
+      "unknown": "Tidak diketahui",
+      "paused": "Dijeda",
+      "cancelled": "Dibatalkan"
     },
     "detail": {
       "backToBroadcasts": "Kembali ke Siaran",
@@ -993,7 +1025,22 @@
       "toastResumeStartedCapped": "Mengirim ke {count} penerima di latar belakang. {remaining} lainnya memerlukan proses berikutnya.",
       "toastResumeFailed": "Tidak dapat melanjutkan: {error}",
       "unknownError": "Kesalahan tidak diketahui",
-      "unknownContact": "Tidak diketahui"
+      "unknownContact": "Tidak diketahui",
+      "scheduledFor": "Terjadwal {date} ({timezone})",
+      "downloadReport": "Unduh report CSV",
+      "pauseCampaign": "Jeda kampanye",
+      "resumeCampaign": "Lanjutkan kampanye",
+      "cancelCampaign": "Batalkan kampanye",
+      "duplicateCampaign": "Duplikat sebagai draf",
+      "pausedBanner": "Kampanye dijeda. Penerima yang belum terkirim menunggu sampai kampanye dilanjutkan.",
+      "cancelledBanner": "Kampanye dibatalkan dan tidak akan dikirim lagi.",
+      "toastPaused": "Kampanye dijeda.",
+      "toastResumed": "Kampanye dilanjutkan.",
+      "toastCancelled": "Kampanye dibatalkan.",
+      "toastDuplicated": "Kampanye diduplikat sebagai draf baru.",
+      "toastActionFailed": "Aksi kampanye gagal.",
+      "cancelConfirmTitle": "Batalkan kampanye ini?",
+      "cancelConfirmDesc": "Penerima yang belum terkirim tidak akan menerima kampanye ini. Yang sudah terkirim tidak bisa ditarik."
     },
     "new": {
       "title": "Siaran Baru",
@@ -1011,7 +1058,9 @@
       "toastDraftSaved": "Draf disimpan",
       "broadcastFailed": "Siaran gagal",
       "toastSendTakenOver": "Pengiriman lain mengambil alih siaran ini, sehingga tab ini berhenti mengirim. Buka siaran untuk mengikuti progresnya.",
-      "toastSendInterrupted": "Pengiriman berhenti karena koneksi ke server terputus. Buka siaran dan pilih Lanjutkan pengiriman untuk menjangkau penerima yang tersisa. Tombolnya akan muncul dalam waktu 5 menit."
+      "toastSendInterrupted": "Pengiriman berhenti karena koneksi ke server terputus. Buka siaran dan pilih Lanjutkan pengiriman untuk menjangkau penerima yang tersisa. Tombolnya akan muncul dalam waktu 5 menit.",
+      "toastScheduled": "Siaran terjadwal untuk {count} penerima opt-in. {filtered} tersaring karena belum opt-in.",
+      "toastListSent": "Siaran dimulai untuk {count} penerima opt-in. {filtered} tersaring karena belum opt-in."
     },
     "wizard": {
       "next": "Berikutnya",
@@ -1031,7 +1080,8 @@
           "all": "Semua Kontak",
           "tags": "Filter berdasarkan Tag",
           "customField": "Kolom Kustom",
-          "csv": "Unggah CSV"
+          "csv": "Unggah CSV",
+          "list": "List Kontak"
         },
         "allDesc": "Kirim ke semua {count} kontak di basis data Anda.",
         "allDescLoading": "Kirim ke semua kontak di basis data Anda.",
@@ -1064,7 +1114,15 @@
         "audienceSummary": "Ringkasan Audiens",
         "calculating": "Menghitung…",
         "estimatedRecipients": "perkiraan penerima",
-        "selectTypeForEstimate": "Pilih jenis audiens untuk melihat perkiraannya."
+        "selectTypeForEstimate": "Pilih jenis audiens untuk melihat perkiraannya.",
+        "listDesc": "Kirim ke list eksplisit. Template marketing hanya sampai ke anggota yang opt-in-nya tercatat.",
+        "selectList": "Pilih list kontak",
+        "noLists": "Belum ada list kontak. Buat satu di bawah, lalu tambahkan anggota dari halaman Kontak.",
+        "newListPlaceholder": "Nama list baru, mis. Leads umroh",
+        "createList": "Buat list",
+        "listCreated": "List kontak dibuat",
+        "listCreateFailed": "Gagal membuat list",
+        "membersCount": "{count} anggota"
       },
       "personalize": {
         "title": "Personalisasi Variabel",
@@ -1101,7 +1159,8 @@
           "company": "Perusahaan"
         },
         "sampleName": "John Doe",
-        "sampleCompany": "Acme Corp"
+        "sampleCompany": "Acme Corp",
+        "emptyValueWarning": "Nilai {keys} kosong untuk penerima contoh ini. Server akan memeriksa semua penerima sebelum jadwal/kirim dan melaporkan jumlah yang kosong."
       },
       "scheduleSend": {
         "title": "Tinjau & Kirim",
@@ -1126,7 +1185,22 @@
         "estimatedReach": "Perkiraan Jangkauan",
         "language": "Bahasa",
         "confirmTitle": "Konfirmasi Siaran",
-        "confirmDesc": "Anda akan mengirim siaran ini ke <b>{count, number}</b> {count, plural, =1 {kontak} other {kontak}} menggunakan template <b>{template}</b>. Tindakan ini tidak dapat dibatalkan."
+        "confirmDesc": "Anda akan mengirim siaran ini ke <b>{count, number}</b> {count, plural, =1 {kontak} other {kontak}} menggunakan template <b>{template}</b>. Tindakan ini tidak dapat dibatalkan.",
+        "audienceList": "List kontak",
+        "sendMode": "Waktu kirim",
+        "sendNowMode": "Kirim sekarang",
+        "scheduleMode": "Jadwalkan",
+        "scheduleAt": "Kirim pada (Asia/Jakarta)",
+        "scheduleButton": "Jadwalkan Siaran",
+        "confirmScheduleTitle": "Konfirmasi Jadwal",
+        "confirmScheduleDesc": "Siaran ini akan dikirim ke anggota list yang opt-in pada waktu terjadwal. Anggota tanpa opt-in tercatat disaring dan jumlahnya dilaporkan di hasil.",
+        "optInNote": "Template marketing hanya sampai ke anggota list yang opt-in WhatsApp-nya tercatat. Anggota yang tersaring dihitung dan dilaporkan, tidak hilang diam-diam.",
+        "testTitle": "Testing broadcast",
+        "testDesc": "Kirim template ini ke nomor sendiri dulu untuk mengeceknya. Perlu draf atau kampanye tersimpan, jadi simpan sebagai draf dulu bila tombolnya nonaktif.",
+        "testPhonePlaceholder": "Nomor Anda, mis. +62812...",
+        "testButton": "Kirim tes",
+        "testSent": "Pesan tes terkirim",
+        "testFailed": "Pengiriman tes gagal"
       }
     },
     "sending": {
@@ -1371,7 +1445,8 @@
         "matchExact": "Persis sama",
         "waitForReply": "Tunggu balasan sebelum melanjutkan",
         "waitForReplyHint": "Menjeda di sini sampai pelanggan mengetuk tombol atau membalas (hingga 24 jam). Langkah-langkah setelah ini, termasuk Jika/Selainnya pada isi pesan, kemudian menggunakan balasan mereka.",
-        "closeConversationHint": "Mengatur status percakapan menjadi \"closed\". Tidak perlu konfigurasi."
+        "closeConversationHint": "Mengatur status percakapan menjadi \"closed\". Tidak perlu konfigurasi.",
+        "matchStartsWith": "Diawali kata"
       },
       "preview": {
         "noText": "belum ada teks",
@@ -1723,7 +1798,7 @@
       "done": "Selesai",
       "dialogTitle": "Undang anggota tim",
       "networkError": "Tidak dapat menjangkau server. Coba lagi?",
-      "fallbackAccountName": "akun wacrm kami",
+      "fallbackAccountName": "akun LabbaikWA kami",
       "dialogDesc": "Buat tautan undangan sekali pakai. Bagikan melalui WhatsApp, Slack, atau saluran apa pun yang Anda inginkan — tanpa perlu layanan email.",
       "roleLabel": "Peran",
       "validForLabel": "Tautan berlaku selama",
@@ -1740,7 +1815,7 @@
       "labelTooLong": "Label harus {max} karakter atau kurang",
       "copied": "Tautan undangan disalin",
       "clipboardBlocked": "Clipboard diblokir — salin tautannya secara manual",
-      "whatsappMessage": "Bergabunglah ke {accountName} di wacrm menggunakan tautan ini (berlaku selama {expiresInDays} hari): {url}",
+      "whatsappMessage": "Bergabunglah ke {accountName} di LabbaikWA menggunakan tautan ini (berlaku selama {expiresInDays} hari): {url}",
       "createFailed": "Gagal membuat undangan"
     },
     "tagsAndFields": {
@@ -1861,8 +1936,8 @@
       "saveResubmit": "Simpan & Kirim Ulang",
       "submitApproval": "Kirim untuk Persetujuan",
       "deleteDialogTitle": "Hapus template?",
-      "deleteMetaDesc": "\"{name}\" akan dihapus dari Meta dan dari wacrm. Siaran aktif yang menggunakan template ini akan mulai gagal pada pengiriman berikutnya. Ini tidak dapat dibatalkan.",
-      "deleteLocalDesc": "\"{name}\" akan dihapus dari wacrm. Template ini tidak pernah dikirim ke Meta, jadi tidak perlu pembersihan jarak jauh.",
+      "deleteMetaDesc": "\"{name}\" akan dihapus dari Meta dan dari LabbaikWA. Siaran aktif yang menggunakan template ini akan mulai gagal pada pengiriman berikutnya. Ini tidak dapat dibatalkan.",
+      "deleteLocalDesc": "\"{name}\" akan dihapus dari LabbaikWA. Template ini tidak pernah dikirim ke Meta, jadi tidak perlu pembersihan jarak jauh.",
       "deleting": "Menghapus…",
       "delete": "Hapus",
       "toastLoadFailed": "Gagal memuat template",
@@ -1892,7 +1967,25 @@
         "Marketing": "Pemasaran",
         "Utility": "Utilitas",
         "Authentication": "Autentikasi"
-      }
+      },
+      "search": "Cari template…",
+      "allStatus": "Semua status",
+      "allCategory": "Semua kategori",
+      "duplicate": "Duplikat",
+      "duplicateTitle": "Duplikat menjadi draf lokal baru (tidak dikirim ke Meta)",
+      "toastDuplicated": "Template diduplikat sebagai draf lokal.",
+      "toastDuplicateError": "Gagal menduplikat template.",
+      "presets": "Preset Almaz",
+      "presetHint": "Preset hanya mengisi builder sebagai draf lokal — tidak dikirim ke Meta sebelum Anda memilih kirim untuk persetujuan.",
+      "saveDraft": "Simpan draf lokal",
+      "savingDraft": "Menyimpan draf…",
+      "toastDraftSaved": "Draf lokal tersimpan. Belum dikirim ke Meta.",
+      "toastDraftError": "Gagal menyimpan draf lokal.",
+      "preview": "Pratinjau",
+      "categoryMarketingHint": "Pemasaran: promo dan follow-up penawaran. Hanya boleh ke kontak yang opt-in dan memakai kuota pesan marketing.",
+      "categoryUtilityHint": "Utilitas: info transaksi/layanan untuk jamaah yang sudah berhubungan, misalnya konfirmasi dan pengingat. Bukan untuk promo.",
+      "noResults": "Tidak ada template yang cocok dengan pencarian/filter.",
+      "editDraft": "Ubah draf"
     },
     "roles": {
       "admin": "Admin",
@@ -1914,7 +2007,7 @@
       "notConnected": "Tidak Terhubung",
       "connectedDesc": "Token akses Anda berhasil diautentikasi ke Meta. Lihat status Registrasi di bawah untuk mengetahui apakah webhook benar-benar sudah terhubung.",
       "notConnectedDesc": "Konfigurasikan kredensial API Meta Anda di bawah untuk menghubungkan akun WhatsApp Business Anda.",
-      "registered": "Terdaftar — Meta akan mengirimkan peristiwa ke wacrm",
+      "registered": "Terdaftar — Meta akan mengirimkan peristiwa ke LabbaikWA",
       "notRegistered": "Belum terdaftar — Meta tidak akan mengirimkan peristiwa",
       "verifyWithMeta": "Verifikasi dengan Meta",
       "subscribedSince": "Berlangganan sejak {date}. Klik Verifikasi dengan Meta jika peristiwa berhenti masuk.",
@@ -1939,7 +2032,7 @@
       "twoStepPin": "PIN verifikasi dua langkah",
       "optional": "(opsional)",
       "pinPlaceholder": "PIN 6 digit dari Meta WhatsApp Manager",
-      "pinHint": "Hanya diperlukan untuk menghubungkan pesan masuk bagi nomor produksi. Atur di Meta Business Manager → Akun WhatsApp → Nomor Telepon → Verifikasi dua langkah, lalu tempelkan di sini agar wacrm dapat mendaftarkan nomor tersebut — jika tidak, Meta akan mengarahkan peristiwa masuk ke aplikasi mana pun yang terakhir mengklaimnya (gejala yang menimpa nomor kedua di bawah WABA bersama). Nomor uji Meta tidak memiliki PIN dan sudah terdaftar sebelumnya — kosongkan kolom ini untuk nomor tersebut. Mengosongkannya juga membuat registrasi yang sudah ada tidak berubah.",
+      "pinHint": "Hanya diperlukan untuk menghubungkan pesan masuk bagi nomor produksi. Atur di Meta Business Manager → Akun WhatsApp → Nomor Telepon → Verifikasi dua langkah, lalu tempelkan di sini agar LabbaikWA dapat mendaftarkan nomor tersebut — jika tidak, Meta akan mengarahkan peristiwa masuk ke aplikasi mana pun yang terakhir mengklaimnya (gejala yang menimpa nomor kedua di bawah WABA bersama). Nomor uji Meta tidak memiliki PIN dan sudah terdaftar sebelumnya — kosongkan kolom ini untuk nomor tersebut. Mengosongkannya juga membuat registrasi yang sudah ada tidak berubah.",
       "webhookTitle": "Konfigurasi Webhook",
       "webhookDesc": "Gunakan URL ini sebagai callback webhook Anda di Dasbor Aplikasi Meta.",
       "webhookUrl": "URL Callback Webhook",
@@ -2213,7 +2306,7 @@
     },
     "aiConfig": {
       "title": "Penyiapan agen",
-      "description": "Bawa kunci API OpenAI, Anthropic, atau yang kompatibel dengan OpenAI milik Anda sendiri. wacrm memanggil penyedia langsung dengan kunci Anda — tanpa biaya AI per pengguna, dan data Anda tetap milik Anda. Ini mendukung balasan draf AI di kotak masuk, bot balas otomatis, dan Playground.",
+      "description": "Bawa kunci API OpenAI, Anthropic, atau yang kompatibel dengan OpenAI milik Anda sendiri. LabbaikWA memanggil penyedia langsung dengan kunci Anda — tanpa biaya AI per pengguna, dan data Anda tetap milik Anda. Ini mendukung balasan draf AI di kotak masuk, bot balas otomatis, dan Playground.",
       "adminOnlyConfig": "Hanya admin dan pemilik yang dapat mengubah konfigurasi AI.",
       "loadFailed": "Gagal memuat konfigurasi AI",
       "providerAndKey": "Penyedia & kunci",
@@ -2265,7 +2358,29 @@
       "leadIntelligence": "Lead intelligence",
       "leadIntelligenceDesc": "Setelah balasan otomatis, analisis intent dan skor lead, beri tag kontak, dan buat/perbarui deal terbuka untuk lead sales yang memenuhi syarat. Memakai satu panggilan model tambahan.",
       "dealThreshold": "Ambang pembuatan deal",
-      "dealThresholdDesc": "Skor lead minimum (0-100) agar AI membuat deal terbuka. Nilai deal tetap 0 sampai diatur manusia."
+      "dealThresholdDesc": "Skor lead minimum (0-100) agar AI membuat deal terbuka. Nilai deal tetap 0 sampai diatur manusia.",
+      "operatingHours": "Jam operasional chatbot AI",
+      "operatingHoursDesc": "Di luar jam ini AI tidak menjawab. Pilih yang terjadi: pesan penampung, alih ke manusia, atau diam. Trigger chatbot klasik yang cocok tetap menang atas AI.",
+      "operatingHoursEnable": "Aktifkan jam operasional",
+      "operatingTimezone": "Zona waktu",
+      "operatingClosed": "Tutup",
+      "operatingOpen": "Buka",
+      "operatingAddRange": "Tambah rentang",
+      "operatingRemoveRange": "Hapus rentang",
+      "outsideHoursMode": "Di luar jam operasional",
+      "outsideModeMessage": "Kirim pesan penampung",
+      "outsideModeHandoff": "Alihkan ke manusia",
+      "outsideModeSilent": "Diam, tunggu jam layanan",
+      "outsideHoursMessage": "Pesan penampung",
+      "outsideHoursMessagePlaceholder": "Terima kasih sudah menghubungi Almaz Tour. Pesan Anda kami balas pada jam layanan berikutnya.",
+      "outsideHoursMessageHint": "Dikirim paling banyak sekali per percakapan dalam 12 jam, hanya sebagai balasan sesi 24 jam.",
+      "dayMon": "Senin",
+      "dayTue": "Selasa",
+      "dayWed": "Rabu",
+      "dayThu": "Kamis",
+      "dayFri": "Jumat",
+      "daySat": "Sabtu",
+      "daySun": "Minggu"
     },
     "aiKnowledge": {
       "loadFailed": "Gagal memuat basis pengetahuan",
@@ -2348,7 +2463,7 @@
     "titleJoin": "Buat akun & bergabung",
     "title": "Buat akun",
     "descJoin": "Verifikasi email Anda, lalu terima undangan untuk bergabung dengan tim Anda.",
-    "desc": "Mulai dengan CRM Template for WhatsApp",
+    "desc": "Mulai dengan LabbaikWA",
     "fullNameLabel": "Nama lengkap",
     "fullNamePlaceholder": "John Doe",
     "emailLabel": "Email",
@@ -2540,7 +2655,7 @@
     "lastMessage": " Pesan terakhir pelanggan: “{message}”"
   },
   "Metadata": {
-    "description": "Template CRM WhatsApp yang dapat di-hosting sendiri."
+    "description": "LabbaikWA — CRM WhatsApp untuk Almaz Tour."
   },
   "Currency": {
     "IDR": "Rupiah",
@@ -2992,7 +3107,10 @@
       "nameTriggerRequired": "name dan trigger_type wajib diisi"
     },
     "contacts": {
-      "tagIdRequired": "tag_id wajib diisi"
+      "tagIdRequired": "tag_id wajib diisi",
+      "optInStatusInvalid": "whatsapp_opt_in_status harus unknown, opted_in, atau opted_out",
+      "optInSourceRequired": "Sumber opt-in wajib diisi saat menandai kontak sebagai opted_in",
+      "notFound": "Kontak tidak ditemukan"
     },
     "flows": {
       "statusInvalid": "status harus salah satu dari 'draft' | 'active' | 'archived'",
@@ -3014,7 +3132,8 @@
       "recipientsRequired": "Berikan `recipients` (disarankan) atau `phone_numbers` — harus berupa array yang tidak kosong",
       "templateNameRequired": "template_name wajib diisi",
       "templateMalformed": "Baris template rusak secara lokal — jalankan \"Sinkronkan dari Meta\" di Pengaturan untuk memperbaikinya sebelum menyiarkan.",
-      "invalidPhoneFormat": "Format nomor telepon tidak valid"
+      "invalidPhoneFormat": "Format nomor telepon tidak valid",
+      "notFound": "Siaran tidak ditemukan"
     },
     "whatsappConfig": {
       "fetchFailed": "Gagal mengambil konfigurasi",
@@ -3025,7 +3144,7 @@
       "wabaIdDigits": "WhatsApp Business Account ID hanya boleh berisi angka — salin dari Meta → WhatsApp → API Setup.",
       "pinDigits": "PIN harus tepat 6 angka.",
       "validateFailed": "Gagal memvalidasi konfigurasi",
-      "numberLinkedElsewhere": "Nomor telepon WhatsApp ini sudah terhubung ke akun lain di instans ini. Setiap nomor telepon hanya dapat dihubungkan ke satu pengguna wacrm.",
+      "numberLinkedElsewhere": "Nomor telepon WhatsApp ini sudah terhubung ke akun lain di instans ini. Setiap nomor telepon hanya dapat dihubungkan ke satu pengguna LabbaikWA.",
       "encryptFailed": "Gagal mengenkripsi token. Periksa bahwa ENCRYPTION_KEY adalah string heksadesimal 64 karakter yang valid di variabel lingkungan Anda.",
       "updateFailed": "Gagal memperbarui konfigurasi",
       "saveFailed": "Gagal menyimpan konfigurasi",
@@ -3082,6 +3201,71 @@
       "submitFailed": "Gagal mengirim template.",
       "metaApiStatus": "Kesalahan API Meta: {status}",
       "syncFailed": "Gagal menyinkronkan template"
+    },
+    "contactLists": {
+      "nameRequired": "Nama list wajib diisi",
+      "nameExists": "List dengan nama ini sudah ada",
+      "notFound": "List kontak tidak ditemukan",
+      "contactIdsRequired": "contact_ids harus berupa array yang tidak kosong"
     }
+  },
+  "ChatbotClassic": {
+    "title": "Chatbot Klasik",
+    "description": "Balasan otomatis berdasarkan kata kunci, tanpa memakai AI. Bila kata kunci cocok, balasan ini menang atas chatbot AI.",
+    "addTrigger": "Tambah trigger",
+    "empty": "Belum ada trigger kata kunci. Tambahkan trigger pertama, misalnya kata \"harga\" dibalas info paket.",
+    "loadFailed": "Gagal memuat trigger.",
+    "keywords": "Kata kunci",
+    "matchMode": "Mode cocok",
+    "matchExact": "Persis sama",
+    "matchContains": "Mengandung kata",
+    "matchStartsWith": "Diawali kata",
+    "matchWord": "Kata utuh",
+    "replyType": "Jenis balasan",
+    "replyText": "Teks bebas",
+    "replyTemplate": "Template WhatsApp",
+    "replyTextLabel": "Isi balasan",
+    "replyTextPlaceholder": "Assalamualaikum, terima kasih sudah menghubungi Almaz Tour...",
+    "templateName": "Nama template",
+    "templateLanguage": "Bahasa template",
+    "active": "Aktif",
+    "inactive": "Nonaktif",
+    "edit": "Ubah",
+    "delete": "Hapus",
+    "cancel": "Batal",
+    "save": "Simpan trigger",
+    "saving": "Menyimpan...",
+    "name": "Nama trigger",
+    "namePlaceholder": "Info harga paket",
+    "keywordsHint": "Pisahkan beberapa kata kunci dengan koma.",
+    "deleteTitle": "Hapus trigger ini?",
+    "deleteDesc": "Trigger kata kunci ini akan dihapus dan tidak lagi membalas pesan masuk.",
+    "toastSaved": "Trigger tersimpan.",
+    "toastDeleted": "Trigger dihapus.",
+    "toastError": "Gagal menyimpan trigger.",
+    "complexAutomation": "Trigger ini punya langkah lanjutan di builder Otomasi, ubah dari sana agar tidak tertimpa.",
+    "openBuilder": "Buka builder",
+    "replySummaryText": "Balasan teks",
+    "replySummaryTemplate": "Template {name}",
+    "executions": "{count} kali jalan",
+    "replyList": "List pilihan"
+  },
+  "WebhookLogs": {
+    "title": "Riwayat Webhook",
+    "subtitle": "Catatan ringkas webhook masuk dari Meta dan webhook keluar LabbaikWA. Isi payload tidak disimpan.",
+    "direction": "Arah",
+    "status": "Status",
+    "event": "Peristiwa",
+    "time": "Waktu",
+    "http": "HTTP",
+    "error": "Galat",
+    "all": "Semua",
+    "inbound": "Masuk",
+    "outbound": "Keluar",
+    "received": "Diterima",
+    "delivered": "Terkirim",
+    "failed": "Gagal",
+    "ignored": "Diabaikan",
+    "empty": "Belum ada catatan webhook. Catatan muncul setelah nomor WhatsApp tersambung dan ada peristiwa masuk atau keluar."
   }
 }

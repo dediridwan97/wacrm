@@ -9,6 +9,8 @@ export interface PhoneHealth {
   displayPhoneNumber: string | null
   quality: QualityRating
   limit: MessagingLimit | null
+  /** When quality/limit were last read from Meta (ISO), null if never. */
+  checkedAt?: string | null
 }
 
 export function parseQualityRating(raw: string | null | undefined): QualityRating {

@@ -13,6 +13,11 @@ import { AiError, type AiProvider } from '@/lib/ai/types'
 import { normalizeOpenAiCompatibleBaseUrl } from '@/lib/ai/providers/openai-compatible'
 import { canReuseStoredAiKey } from '@/lib/ai/stored-key'
 import { getT } from '@/lib/i18n/translate'
+import {
+  isValidTimezone,
+  validateOperatingHours,
+  OUTSIDE_HOURS_MODES,
+} from '@/lib/ai/operating-hours'
 
 const t = getT('Api')
 
@@ -36,7 +41,7 @@ export async function GET() {
       // `api_key` is selected only to derive `has_key` — it is stripped
       // out below and never returned to the client.
       .select(
-        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, api_key, embeddings_api_key, cs_system_prompt, sales_system_prompt, lead_intelligence_enabled, ai_deal_threshold',
+        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, api_key, embeddings_api_key, cs_system_prompt, sales_system_prompt, lead_intelligence_enabled, ai_deal_threshold, operating_hours_enabled, operating_timezone, operating_hours, outside_hours_mode, outside_hours_message',
       )
       .eq('account_id', accountId)
       .maybeSingle()
@@ -103,6 +108,39 @@ export async function POST(request: Request) {
     let aiDealThreshold = Number(body.ai_deal_threshold)
     if (!Number.isFinite(aiDealThreshold)) aiDealThreshold = 70
     aiDealThreshold = Math.min(100, Math.max(0, Math.floor(aiDealThreshold)))
+    // Operating hours (migration 079). Only touched when the form sends
+    // the fields, so partial saves never wipe the schedule.
+    let operatingHours: Record<string, unknown> | null = null
+    if ('operating_hours' in body) {
+      const validated = validateOperatingHours(body.operating_hours)
+      if (!validated.ok) return bad(validated.error)
+      operatingHours = validated.schedule
+    }
+    const operatingTimezone =
+      typeof body.operating_timezone === 'string' && body.operating_timezone.trim()
+        ? body.operating_timezone.trim()
+        : 'Asia/Jakarta'
+    if ('operating_timezone' in body && !isValidTimezone(operatingTimezone)) {
+      return bad('operating_timezone is not a valid timezone')
+    }
+    if (
+      'outside_hours_mode' in body &&
+      !(OUTSIDE_HOURS_MODES as readonly string[]).includes(body.outside_hours_mode)
+    ) {
+      return bad('outside_hours_mode must be message, handoff, or silent')
+    }
+    const outsideHoursMessage =
+      typeof body.outside_hours_message === 'string' && body.outside_hours_message.trim()
+        ? body.outside_hours_message.trim().slice(0, 1000)
+        : null
+    if (
+      body.operating_hours_enabled === true &&
+      body.outside_hours_mode === 'message' &&
+      'outside_hours_message' in body &&
+      !outsideHoursMessage
+    ) {
+      return bad('outside_hours_message is required when outside-hours mode is message')
+    }
     const isActive = body.is_active === true
     const autoReplyEnabled = body.auto_reply_enabled === true
 
@@ -247,6 +285,13 @@ export async function POST(request: Request) {
     if ('sales_system_prompt' in body) shared.sales_system_prompt = salesSystemPrompt
     if ('lead_intelligence_enabled' in body) shared.lead_intelligence_enabled = leadIntelligenceEnabled
     if ('ai_deal_threshold' in body) shared.ai_deal_threshold = aiDealThreshold
+    if ('operating_hours_enabled' in body)
+      shared.operating_hours_enabled = body.operating_hours_enabled === true
+    if ('operating_timezone' in body) shared.operating_timezone = operatingTimezone
+    if (operatingHours) shared.operating_hours = operatingHours
+    if ('outside_hours_mode' in body) shared.outside_hours_mode = body.outside_hours_mode
+    if ('outside_hours_message' in body)
+      shared.outside_hours_message = outsideHoursMessage
     // Only touch the handoff target when the form actually sent the field,
     // so a partial save (e.g. flipping a toggle) doesn't wipe it.
     if (handoffProvided) shared.handoff_agent_id = handoffAgentId

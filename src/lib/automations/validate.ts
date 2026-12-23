@@ -188,6 +188,7 @@ export function validateTriggerForActivation(
       cfg.match_type != null &&
       cfg.match_type !== 'exact' &&
       cfg.match_type !== 'contains' &&
+      cfg.match_type !== 'starts_with' &&
       cfg.match_type !== 'word'
     ) {
       issues.push({

@@ -12,6 +12,7 @@ import {
   Pencil,
   RotateCcw,
   Upload,
+  Copy,
 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import {
@@ -57,8 +58,15 @@ import type {
 import { templateStatusConfig } from '@/lib/template-status';
 import {
   extractVariableIndices,
+  validateTemplatePayload,
   TEMPLATE_LIMITS,
 } from '@/lib/whatsapp/template-validators';
+import {
+  ALMAZ_TEMPLATE_PRESETS,
+  filterTemplates,
+  type AlmazTemplatePreset,
+} from '@/lib/whatsapp/template-workspace';
+import { TemplatePreview } from '@/components/templates/template-preview';
 
 const CATEGORIES = ['Marketing', 'Utility', 'Authentication'] as const;
 type HeaderFormat = 'none' | 'text' | 'image' | 'video' | 'document';
@@ -87,7 +95,7 @@ interface TemplateFormData {
 const emptyForm: TemplateFormData = {
   name: '',
   category: 'Marketing',
-  language: 'en_US',
+  language: 'id',
   header_format: 'none',
   header_content: '',
   header_media_url: '',
@@ -99,6 +107,7 @@ const emptyForm: TemplateFormData = {
 };
 
 const COMMON_LANGUAGE_CODES = [
+  'id',
   'en_US',
   'en_GB',
   'en',
@@ -150,7 +159,27 @@ export function TemplateManager() {
   // dialog title + CTA. Set to the template id to pre-fill from a row.
   const [editingId, setEditingId] = useState<string | null>(null);
   const [deletingId, setDeletingId] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [categoryFilter, setCategoryFilter] = useState('all');
+  const [savingDraft, setSavingDraft] = useState(false);
+  const [duplicatingId, setDuplicatingId] = useState<string | null>(null);
   const editingTemplate = templates.find((template) => template.id === editingId);
+  const editingLocalDraft =
+    editingTemplate !== undefined && !editingTemplate.meta_template_id;
+  const visibleTemplates = useMemo(
+    () =>
+      filterTemplates(templates, {
+        query: search,
+        status: statusFilter,
+        category: categoryFilter,
+      }),
+    [templates, search, statusFilter, categoryFilter],
+  );
+  const statusOptions = useMemo(
+    () => [...new Set(templates.map((template) => template.status || 'DRAFT'))].sort(),
+    [templates],
+  );
   const categoryLocked =
     editingTemplate !== undefined && !canEditTemplateCategory(editingTemplate.status);
   // Template selected for the confirm-delete dialog. The destructive
@@ -225,7 +254,7 @@ export function TemplateManager() {
     return {
       name: form.name.trim(),
       category: form.category,
-      language: form.language.trim() || 'en_US',
+      language: form.language.trim() || 'id',
       header_type: form.header_format === 'none' ? undefined : form.header_format,
       header_content:
         form.header_format === 'text' ? form.header_content.trim() : undefined,
@@ -246,7 +275,7 @@ export function TemplateManager() {
     setForm({
       name: template.name,
       category: template.category,
-      language: template.language || 'en_US',
+      language: template.language || 'id',
       header_format: (template.header_type ?? 'none') as HeaderFormat,
       header_content: template.header_content ?? '',
       header_media_url: template.header_media_url ?? '',
@@ -265,13 +294,106 @@ export function TemplateManager() {
     setDialogOpen(true);
   }
 
+  // Presets only pre-fill the builder as a local draft. Nothing is
+  // submitted to Meta until the user explicitly chooses approval.
+  function openPreset(preset: AlmazTemplatePreset) {
+    const payload = preset.payload;
+    setEditingId(null);
+    setForm({
+      name: payload.name,
+      category: payload.category,
+      language: payload.language ?? 'id',
+      header_format: (payload.header_type ?? 'none') as HeaderFormat,
+      header_content: payload.header_content ?? '',
+      header_media_url: payload.header_media_url ?? '',
+      header_sample: payload.sample_values?.header?.[0] ?? '',
+      body_text: payload.body_text,
+      body_samples: payload.sample_values?.body ?? [],
+      footer_text: payload.footer_text ?? '',
+      buttons: payload.buttons ?? [],
+    });
+    setDialogOpen(true);
+  }
+
+  async function handleDuplicate(template: MessageTemplate) {
+    setDuplicatingId(template.id);
+    try {
+      const res = await fetch(`/api/whatsapp/templates/${template.id}/duplicate`, {
+        method: 'POST',
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data?.error || t('toastDuplicateError'));
+      if (accountId) await fetchTemplates(accountId);
+      toast.success(t('toastDuplicated'));
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('toastDuplicateError'));
+    } finally {
+      setDuplicatingId(null);
+    }
+  }
+
+  // Save (or update) a LOCAL draft only — no Meta call. Validation
+  // follows the same Meta rules as submit so the draft is ready when
+  // the user later chooses to send it for approval.
+  async function handleSaveDraft() {
+    if (!user || !accountId || form.category === 'Authentication') return;
+    const payload = buildSubmitPayload();
+    try {
+      validateTemplatePayload(payload);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('toastDraftError'));
+      return;
+    }
+    setSavingDraft(true);
+    try {
+      const row = {
+        name: payload.name,
+        category: payload.category,
+        language: payload.language,
+        header_type: payload.header_type ?? null,
+        header_content: payload.header_content ?? null,
+        header_media_url: payload.header_media_url ?? null,
+        body_text: payload.body_text,
+        footer_text: payload.footer_text ?? null,
+        buttons: payload.buttons ?? null,
+        sample_values: payload.sample_values ?? null,
+        status: 'DRAFT',
+        meta_template_id: null,
+        rejection_reason: null,
+        submission_error: null,
+      };
+      const { error } = editingLocalDraft
+        ? await supabase
+            .from('message_templates')
+            .update(row)
+            .eq('id', editingId)
+            .eq('account_id', accountId)
+        : await supabase
+            .from('message_templates')
+            .insert({ ...row, account_id: accountId, user_id: user.id });
+      if (error) throw error;
+      await fetchTemplates(accountId);
+      toast.success(t('toastDraftSaved'));
+      setDialogOpen(false);
+      setForm(emptyForm);
+      setEditingId(null);
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : t('toastDraftError'));
+    } finally {
+      setSavingDraft(false);
+    }
+  }
+
   async function handleSubmit() {
     // AUTHENTICATION is blocked by the persistent banner + disabled
     // submit button; this is a defensive second line of defense.
     if (form.category === 'Authentication') return;
     try {
       setSubmitting(true);
-      const isEdit = editingId !== null;
+      // Editing a template that exists on Meta PATCHes it there;
+      // a local draft submits through the create route, which
+      // updates the draft row in place.
+      const isEdit = editingId !== null && !editingLocalDraft;
       const url = isEdit
         ? `/api/whatsapp/templates/${editingId}`
         : '/api/whatsapp/templates/submit';
@@ -543,6 +665,62 @@ export function TemplateManager() {
         }
       />
 
+      <div className="flex flex-wrap items-center gap-2">
+        <Input
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder={t('search')}
+          className="max-w-xs bg-muted border-border text-foreground placeholder:text-muted-foreground"
+        />
+        <Select value={statusFilter} onValueChange={(val) => setStatusFilter(val || 'all')}>
+          <SelectTrigger className="w-44 bg-muted border-border text-foreground">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="bg-popover border-border">
+            <SelectItem value="all" className="text-popover-foreground focus:bg-muted">
+              {t('allStatus')}
+            </SelectItem>
+            {statusOptions.map((status) => (
+              <SelectItem key={status} value={status} className="text-popover-foreground focus:bg-muted">
+                {templateStatusConfig[status]?.label ?? status}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        <Select value={categoryFilter} onValueChange={(val) => setCategoryFilter(val || 'all')}>
+          <SelectTrigger className="w-44 bg-muted border-border text-foreground">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="bg-popover border-border">
+            <SelectItem value="all" className="text-popover-foreground focus:bg-muted">
+              {t('allCategory')}
+            </SelectItem>
+            {CATEGORIES.map((cat) => (
+              <SelectItem key={cat} value={cat} className="text-popover-foreground focus:bg-muted">
+                {categoryLabel(cat)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-2">
+        <span className="text-xs font-medium text-muted-foreground">{t('presets')}:</span>
+        {ALMAZ_TEMPLATE_PRESETS.map((preset) => (
+          <Button
+            key={preset.id}
+            type="button"
+            variant="outline"
+            size="sm"
+            title={`${preset.description} ${t('presetHint')}`}
+            onClick={() => openPreset(preset)}
+          >
+            <Plus className="size-3.5" />
+            {preset.label}
+          </Button>
+        ))}
+      </div>
+
       {templates.length === 0 ? (
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12 text-center">
@@ -554,7 +732,7 @@ export function TemplateManager() {
         </Card>
       ) : (
         <div className="grid gap-3 xl:grid-cols-2">
-          {templates.map((template) => {
+          {visibleTemplates.map((template) => {
             const statusKey = template.status || 'DRAFT';
             const status = templateStatusConfig[statusKey];
             return (
@@ -635,6 +813,32 @@ export function TemplateManager() {
                         {t('resubmit')}
                       </Button>
                     )}
+                    {!template.meta_template_id && (
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => openEdit(template)}
+                        className="text-muted-foreground hover:text-primary hover:bg-primary/10 h-8 px-2"
+                      >
+                        <Pencil className="size-3.5" />
+                        {t('editDraft')}
+                      </Button>
+                    )}
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleDuplicate(template)}
+                      disabled={duplicatingId === template.id}
+                      aria-label={t('duplicate')}
+                      title={t('duplicateTitle')}
+                      className="text-muted-foreground hover:text-primary hover:bg-primary/10 h-8 w-8"
+                    >
+                      {duplicatingId === template.id ? (
+                        <Loader2 className="size-4 animate-spin" />
+                      ) : (
+                        <Copy className="size-4" />
+                      )}
+                    </Button>
                     <Button
                       variant="ghost"
                       size="icon"
@@ -665,6 +869,9 @@ export function TemplateManager() {
           })}
         </div>
       )}
+      {templates.length > 0 && visibleTemplates.length === 0 && (
+        <p className="text-sm text-muted-foreground">{t('noResults')}</p>
+      )}
 
       <Dialog
         open={dialogOpen}
@@ -676,7 +883,7 @@ export function TemplateManager() {
           }
         }}
       >
-        <DialogContent className="bg-popover border-border sm:max-w-2xl max-h-[90vh] overflow-y-auto">
+        <DialogContent className="bg-popover border-border sm:max-w-4xl max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle className="text-popover-foreground">
               {editingId ? t('dialogEditTitle') : t('dialogNewTitle')}
@@ -695,18 +902,19 @@ export function TemplateManager() {
             </div>
           )}
 
-          <div className="space-y-4 py-2">
+          <div className="grid gap-4 py-2 lg:grid-cols-[minmax(0,1fr)_300px]">
+          <div className="space-y-4">
             <div className="space-y-2">
               <Label className="text-muted-foreground">{t('templateName')}</Label>
               <Input
                 placeholder={t('namePlaceholder')}
                 value={form.name}
                 onChange={(e) => setForm({ ...form, name: e.target.value })}
-                disabled={editingId !== null}
+                disabled={editingId !== null && !editingLocalDraft}
                 className="bg-muted border-border text-foreground placeholder:text-muted-foreground disabled:opacity-60 disabled:cursor-not-allowed"
               />
               <p className="text-[11px] text-muted-foreground">
-                {editingId
+                {editingId && !editingLocalDraft
                   ? t('nameFixed')
                   : t('nameHint')}
               </p>
@@ -745,18 +953,25 @@ export function TemplateManager() {
                     {t('categoryFixed')}
                   </p>
                 )}
+                {form.category !== 'Authentication' && (
+                  <p className="text-[11px] text-muted-foreground">
+                    {form.category === 'Marketing'
+                      ? t('categoryMarketingHint')
+                      : t('categoryUtilityHint')}
+                  </p>
+                )}
               </div>
 
               <div className="space-y-2">
                 <Label className="text-muted-foreground">{t('language')}</Label>
                 <Input
                   list="template-language-codes"
-                  placeholder="en_US"
+                  placeholder="id"
                   value={form.language}
                   onChange={(e) =>
                     setForm({ ...form, language: e.target.value })
                   }
-                  disabled={editingId !== null}
+                  disabled={editingId !== null && !editingLocalDraft}
                   className="bg-muted border-border text-foreground placeholder:text-muted-foreground disabled:opacity-60 disabled:cursor-not-allowed"
                 />
                 <datalist id="template-language-codes">
@@ -765,7 +980,7 @@ export function TemplateManager() {
                   ))}
                 </datalist>
                 <p className="text-[11px] text-muted-foreground">
-                  {editingId ? (
+                  {editingId && !editingLocalDraft ? (
                     t('langFixed')
                   ) : (
                     <span>{t.rich('langHint', { code: (chunks) => <code>{chunks}</code> })}</span>
@@ -1096,6 +1311,22 @@ export function TemplateManager() {
               )}
             </div>
           </div>
+          <aside className="space-y-2 lg:sticky lg:top-0 lg:self-start">
+            <Label className="text-muted-foreground">{t('preview')}</Label>
+            <TemplatePreview
+              input={{
+                header_type: form.header_format,
+                header_content: form.header_content,
+                header_media_url: form.header_media_url,
+                headerValue: form.header_sample,
+                body_text: form.body_text,
+                bodyValues: form.body_samples,
+                footer_text: form.footer_text,
+                buttons: form.buttons,
+              }}
+            />
+          </aside>
+          </div>
 
           <DialogFooter className="bg-popover border-border">
             <Button
@@ -1105,6 +1336,23 @@ export function TemplateManager() {
             >
               {t('cancel')}
             </Button>
+            {(!editingId || editingLocalDraft) && (
+              <Button
+                variant="outline"
+                onClick={handleSaveDraft}
+                disabled={savingDraft || submitting || form.category === 'Authentication'}
+                className="border-border text-muted-foreground hover:bg-muted"
+              >
+                {savingDraft ? (
+                  <>
+                    <Loader2 className="size-4 animate-spin" />
+                    {t('savingDraft')}
+                  </>
+                ) : (
+                  t('saveDraft')
+                )}
+              </Button>
+            )}
             <Button
               onClick={handleSubmit}
               disabled={submitting || form.category === 'Authentication'}
@@ -1115,7 +1363,7 @@ export function TemplateManager() {
                   <Loader2 className="size-4 animate-spin" />
                   {editingId ? t('saving') : t('submitting')}
                 </>
-              ) : editingId ? (
+              ) : editingId && !editingLocalDraft ? (
                 t('saveResubmit')
               ) : (
                 t('submitApproval')

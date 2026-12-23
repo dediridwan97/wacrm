@@ -17,7 +17,7 @@
     "linkInvalid": "Não foi possível entrar com esse link. Se estava confirmando seu e-mail, ele já pode estar verificado — basta entrar abaixo. Para redefinir a senha, peça um novo link e abra-o no mesmo navegador em que o solicitou."
   },
   "Sidebar": {
-    "title": "Modelo de CRM para WhatsApp",
+    "title": "LabbaikWA",
     "primaryNav": "Principal",
     "dashboard": "Painel",
     "inbox": "Caixa de entrada",
@@ -41,7 +41,10 @@
     "defaultAvatar": "Avatar",
     "menuProfile": "Perfil",
     "menuSettings": "Configurações",
-    "menuSignOut": "Sair"
+    "menuSignOut": "Sair",
+    "chatbot": "Classic Chatbot",
+    "webhookLogs": "Webhook history",
+    "templates": "Modelos"
   },
   "Header": {
     "dashboard": "Painel",
@@ -325,6 +328,22 @@
         "hoursOnly": "{value} h",
         "days": "{value} d {remainder} h",
         "daysOnly": "{value} d"
+      },
+      "quickActions": {
+        "title": "Quick actions",
+        "newCampaign": "Create campaign",
+        "contacts": "Contacts",
+        "templates": "Templates",
+        "chatbot": "Classic chatbot"
+      },
+      "numberStatus": {
+        "title": "WhatsApp number status",
+        "quality": "Number quality",
+        "limit": "Messaging limit",
+        "checkedAt": "Last checked {time}",
+        "notConnected": "No WhatsApp number is connected yet, so quality and messaging limit cannot be shown.",
+        "connect": "Connect a number",
+        "unavailable": "Number status cannot be checked with Meta right now."
       }
     }
   },
@@ -610,7 +629,18 @@
       "toastBulkDeleted": "{count, plural, =1 {# contato excluído} other {# contatos excluídos}}",
       "filterByTag": "Filtrar por {name}",
       "removeTagFilter": "Remover o filtro {name}",
-      "selectContact": "Selecionar {name}"
+      "selectContact": "Selecionar {name}",
+      "addToList": "Adicionar à lista",
+      "optIn": "Opt-in",
+      "optInUnknown": "Desconhecido",
+      "optedIn": "Opted in",
+      "optedOut": "Opted out",
+      "markOptedIn": "Marcar opt-in",
+      "markOptedOut": "Marcar opt-out",
+      "optInSourcePrompt": "Fonte do opt-in",
+      "toastOptInSaved": "Status de opt-in salvo",
+      "toastAddedToList": "{count} contatos adicionados à lista",
+      "noListsYet": "Ainda não há listas. Crie uma no assistente de transmissão."
     },
     "form": {
       "addTitle": "Adicionar contato",
@@ -943,7 +973,9 @@
       "delivered": "Entregue",
       "read": "Lida",
       "replied": "Respondida",
-      "unknown": "Desconhecido"
+      "unknown": "Desconhecido",
+      "paused": "Pausado",
+      "cancelled": "Cancelado"
     },
     "detail": {
       "backToBroadcasts": "Voltar aos disparos",
@@ -993,7 +1025,22 @@
       "toastResumeStartedCapped": "Enviando para {count} destinatários em segundo plano. Outros {remaining} precisarão de mais uma execução.",
       "toastResumeFailed": "Não foi possível retomar: {error}",
       "unknownError": "Erro desconhecido",
-      "unknownContact": "Desconhecido"
+      "unknownContact": "Desconhecido",
+      "scheduledFor": "Agendado para {date} ({timezone})",
+      "downloadReport": "Baixar relatório CSV",
+      "pauseCampaign": "Pause campaign",
+      "resumeCampaign": "Resume campaign",
+      "cancelCampaign": "Cancel campaign",
+      "duplicateCampaign": "Duplicate as draft",
+      "pausedBanner": "Campaign paused. Recipients not yet sent wait until the campaign is resumed.",
+      "cancelledBanner": "Campaign cancelled and will not be sent again.",
+      "toastPaused": "Campaign paused.",
+      "toastResumed": "Campaign resumed.",
+      "toastCancelled": "Campaign cancelled.",
+      "toastDuplicated": "Campaign duplicated as a new draft.",
+      "toastActionFailed": "Campaign action failed.",
+      "cancelConfirmTitle": "Cancel this campaign?",
+      "cancelConfirmDesc": "Recipients not yet sent will not receive this campaign. Messages already sent cannot be recalled."
     },
     "new": {
       "title": "Novo disparo",
@@ -1011,7 +1058,9 @@
       "toastDraftSaved": "Rascunho salvo",
       "broadcastFailed": "Falha no disparo",
       "toastSendTakenOver": "Outro envio assumiu esta transmissão, então esta aba parou de enviar. Abra a transmissão para acompanhar o progresso.",
-      "toastSendInterrupted": "O envio parou porque a conexão com o servidor caiu. Abra a transmissão e use Retomar envio para enviar aos destinatários restantes. O botão aparece em até 5 minutos."
+      "toastSendInterrupted": "O envio parou porque a conexão com o servidor caiu. Abra a transmissão e use Retomar envio para enviar aos destinatários restantes. O botão aparece em até 5 minutos.",
+      "toastScheduled": "Transmissão agendada para {count} destinatários com opt-in. {filtered} filtrados.",
+      "toastListSent": "Transmissão iniciada para {count} destinatários com opt-in. {filtered} filtrados."
     },
     "wizard": {
       "next": "Avançar",
@@ -1031,7 +1080,8 @@
           "all": "Todos os contatos",
           "tags": "Filtrar por tags",
           "customField": "Campo personalizado",
-          "csv": "Enviar CSV"
+          "csv": "Enviar CSV",
+          "list": "Lista de contatos"
         },
         "allDesc": "Enviar para todos os {count} contatos do seu banco de dados.",
         "allDescLoading": "Enviar para todos os contatos do seu banco de dados.",
@@ -1064,7 +1114,15 @@
         "audienceSummary": "Resumo do público",
         "calculating": "Calculando…",
         "estimatedRecipients": "destinatários estimados",
-        "selectTypeForEstimate": "Selecione um tipo de público para ver a estimativa."
+        "selectTypeForEstimate": "Selecione um tipo de público para ver a estimativa.",
+        "listDesc": "Envie para uma lista explícita. Modelos de marketing só alcançam membros com opt-in registrado.",
+        "selectList": "Selecione uma lista de contatos",
+        "noLists": "Ainda não há listas. Crie uma abaixo e adicione membros em Contatos.",
+        "newListPlaceholder": "Nome da nova lista",
+        "createList": "Criar lista",
+        "listCreated": "Lista criada",
+        "listCreateFailed": "Falha ao criar lista",
+        "membersCount": "{count} membros"
       },
       "personalize": {
         "title": "Personalizar variáveis",
@@ -1101,7 +1159,8 @@
           "company": "Empresa"
         },
         "sampleName": "João Silva",
-        "sampleCompany": "Empresa Exemplo Ltda."
+        "sampleCompany": "Empresa Exemplo Ltda.",
+        "emptyValueWarning": "O valor {keys} está vazio para este destinatário de exemplo. O servidor verifica todos antes de agendar/enviar."
       },
       "scheduleSend": {
         "title": "Revisar e enviar",
@@ -1126,7 +1185,22 @@
         "estimatedReach": "Alcance estimado",
         "language": "Idioma",
         "confirmTitle": "Confirmar disparo",
-        "confirmDesc": "Você está prestes a enviar este disparo para <b>{count, number}</b> {count, plural, =1 {contato} other {contatos}} usando o modelo <b>{template}</b>. Esta ação não pode ser desfeita."
+        "confirmDesc": "Você está prestes a enviar este disparo para <b>{count, number}</b> {count, plural, =1 {contato} other {contatos}} usando o modelo <b>{template}</b>. Esta ação não pode ser desfeita.",
+        "audienceList": "Lista de contatos",
+        "sendMode": "Quando enviar",
+        "sendNowMode": "Enviar agora",
+        "scheduleMode": "Agendar",
+        "scheduleAt": "Enviar em (Asia/Jakarta)",
+        "scheduleButton": "Agendar transmissão",
+        "confirmScheduleTitle": "Confirmar agendamento",
+        "confirmScheduleDesc": "Esta transmissão será enviada aos membros com opt-in no horário agendado.",
+        "optInNote": "Modelos de marketing só alcançam membros com opt-in registrado.",
+        "testTitle": "Transmissão de teste",
+        "testDesc": "Envie este modelo para o seu próprio número primeiro.",
+        "testPhonePlaceholder": "Seu número",
+        "testButton": "Enviar teste",
+        "testSent": "Mensagem de teste enviada",
+        "testFailed": "Falha no teste"
       }
     },
     "sending": {
@@ -1371,7 +1445,8 @@
         "matchExact": "Exata",
         "waitForReply": "Aguardar resposta antes de continuar",
         "waitForReplyHint": "Pausa aqui até o cliente tocar em um botão ou responder (até 24h). As etapas seguintes, incluindo Se/Senão no conteúdo da mensagem, usam essa resposta.",
-        "closeConversationHint": "Define o status da conversa como \"fechada\". Nenhuma configuração necessária."
+        "closeConversationHint": "Define o status da conversa como \"fechada\". Nenhuma configuração necessária.",
+        "matchStartsWith": "Starts with"
       },
       "preview": {
         "noText": "sem texto ainda",
@@ -1723,7 +1798,7 @@
       "done": "Concluído",
       "dialogTitle": "Convidar um colega",
       "networkError": "Não foi possível conectar ao servidor. Tentar novamente?",
-      "fallbackAccountName": "nossa conta do wacrm",
+      "fallbackAccountName": "nossa conta do LabbaikWA",
       "dialogDesc": "Gere um link de convite de uso único. Compartilhe pelo WhatsApp, Slack ou qualquer outro canal — não é preciso serviço de e-mail.",
       "roleLabel": "Função",
       "validForLabel": "Link válido por",
@@ -1740,7 +1815,7 @@
       "labelTooLong": "O rótulo deve ter no máximo {max} caracteres",
       "copied": "Link do convite copiado",
       "clipboardBlocked": "Área de transferência bloqueada — copie o link manualmente",
-      "whatsappMessage": "Entre em {accountName} no wacrm usando este link (válido por {expiresInDays, plural, =1 {# dia} other {# dias}}): {url}",
+      "whatsappMessage": "Entre em {accountName} no LabbaikWA usando este link (válido por {expiresInDays, plural, =1 {# dia} other {# dias}}): {url}",
       "createFailed": "Falha ao criar o convite"
     },
     "tagsAndFields": {
@@ -1861,8 +1936,8 @@
       "saveResubmit": "Salvar e reenviar",
       "submitApproval": "Enviar para aprovação",
       "deleteDialogTitle": "Excluir modelo?",
-      "deleteMetaDesc": "\"{name}\" será excluído da Meta e do wacrm. Disparos ativos que usam este modelo começarão a falhar no próximo envio. Não é possível desfazer.",
-      "deleteLocalDesc": "\"{name}\" será excluído do wacrm. Ele nunca foi enviado à Meta, então não há limpeza remota necessária.",
+      "deleteMetaDesc": "\"{name}\" será excluído da Meta e do LabbaikWA. Disparos ativos que usam este modelo começarão a falhar no próximo envio. Não é possível desfazer.",
+      "deleteLocalDesc": "\"{name}\" será excluído do LabbaikWA. Ele nunca foi enviado à Meta, então não há limpeza remota necessária.",
       "deleting": "Excluindo…",
       "delete": "Excluir",
       "toastLoadFailed": "Falha ao carregar os modelos",
@@ -1892,7 +1967,25 @@
         "Marketing": "Marketing",
         "Utility": "Utilidade",
         "Authentication": "Autenticação"
-      }
+      },
+      "search": "Pesquisar modelos…",
+      "allStatus": "Todos os status",
+      "allCategory": "Todas as categorias",
+      "duplicate": "Duplicar",
+      "duplicateTitle": "Duplicar como novo rascunho local (não enviado à Meta)",
+      "toastDuplicated": "Modelo duplicado como rascunho local.",
+      "toastDuplicateError": "Falha ao duplicar o modelo.",
+      "presets": "Predefinições Almaz",
+      "presetHint": "Uma predefinição apenas preenche o editor como rascunho local — nada é enviado à Meta até você enviar para aprovação.",
+      "saveDraft": "Salvar rascunho local",
+      "savingDraft": "Salvando rascunho…",
+      "toastDraftSaved": "Rascunho local salvo. Não enviado à Meta.",
+      "toastDraftError": "Falha ao salvar o rascunho local.",
+      "preview": "Pré-visualização",
+      "categoryMarketingHint": "Marketing: promoções e follow-ups. Apenas para contatos opt-in.",
+      "categoryUtilityHint": "Utilidade: avisos de transação/serviço para clientes existentes. Não para promoções.",
+      "noResults": "Nenhum modelo corresponde à pesquisa/filtro.",
+      "editDraft": "Editar rascunho"
     },
     "roles": {
       "admin": "Administrador",
@@ -1914,7 +2007,7 @@
       "notConnected": "Não conectado",
       "connectedDesc": "Seu token de acesso autentica com a Meta. Veja o status de registro abaixo para saber se os webhooks estão realmente conectados.",
       "notConnectedDesc": "Configure abaixo suas credenciais da API da Meta para conectar sua conta do WhatsApp Business.",
-      "registered": "Registrado — a Meta entregará eventos ao wacrm",
+      "registered": "Registrado — a Meta entregará eventos ao LabbaikWA",
       "notRegistered": "Não registrado — a Meta não entregará eventos",
       "verifyWithMeta": "Verificar com a Meta",
       "subscribedSince": "Inscrito desde {date}. Clique em Verificar com a Meta se os eventos pararem de chegar.",
@@ -1939,7 +2032,7 @@
       "twoStepPin": "PIN de verificação em duas etapas",
       "optional": "(opcional)",
       "pinPlaceholder": "PIN de 6 dígitos do Gerenciador do WhatsApp da Meta",
-      "pinHint": "Necessário apenas para receber mensagens em um número de produção. Defina-o em Meta Business Manager → Contas do WhatsApp → Números de telefone → Verificação em duas etapas e cole-o aqui para que o wacrm possa inscrever o número — caso contrário, a Meta encaminha os eventos recebidos para o último app que reivindicou o número (o sintoma que afeta segundos números em um WABA compartilhado). Números de teste da Meta não têm PIN e já vêm registrados — deixe em branco para eles. Deixar em branco também mantém um registro existente intacto.",
+      "pinHint": "Necessário apenas para receber mensagens em um número de produção. Defina-o em Meta Business Manager → Contas do WhatsApp → Números de telefone → Verificação em duas etapas e cole-o aqui para que o LabbaikWA possa inscrever o número — caso contrário, a Meta encaminha os eventos recebidos para o último app que reivindicou o número (o sintoma que afeta segundos números em um WABA compartilhado). Números de teste da Meta não têm PIN e já vêm registrados — deixe em branco para eles. Deixar em branco também mantém um registro existente intacto.",
       "webhookTitle": "Configuração do webhook",
       "webhookDesc": "Use esta URL como callback do webhook no painel do app da Meta.",
       "webhookUrl": "URL de callback do webhook",
@@ -2213,7 +2306,7 @@
     },
     "aiConfig": {
       "title": "Configuração do agente",
-      "description": "Use sua própria chave da OpenAI, Anthropic ou de uma API compatível com OpenAI. O wacrm acessa o provedor diretamente com sua chave — sem cobrança de IA por usuário, e seus dados continuam sob seu controle. Essa configuração é usada nas respostas redigidas por IA na caixa de entrada, no bot de resposta automática e na Área de testes.",
+      "description": "Use sua própria chave da OpenAI, Anthropic ou de uma API compatível com OpenAI. O LabbaikWA acessa o provedor diretamente com sua chave — sem cobrança de IA por usuário, e seus dados continuam sob seu controle. Essa configuração é usada nas respostas redigidas por IA na caixa de entrada, no bot de resposta automática e na Área de testes.",
       "adminOnlyConfig": "Somente administradores e proprietários podem alterar a configuração de IA.",
       "loadFailed": "Falha ao carregar a configuração de IA",
       "providerAndKey": "Provedor e chave",
@@ -2265,7 +2358,29 @@
       "leadIntelligence": "Lead intelligence",
       "leadIntelligenceDesc": "After auto-replies, analyse intent and lead score, tag the contact, and create/update an open deal for qualified sales leads. Uses one extra model call.",
       "dealThreshold": "Deal creation threshold",
-      "dealThresholdDesc": "Minimum lead score (0-100) for the AI to create an open deal. Deal value stays 0 until a human sets it."
+      "dealThresholdDesc": "Minimum lead score (0-100) for the AI to create an open deal. Deal value stays 0 until a human sets it.",
+      "operatingHours": "AI chatbot operating hours",
+      "operatingHoursDesc": "Outside these hours the AI does not answer. Choose what happens instead: a holding message, a handoff to a human, or silence. A matching classic keyword trigger still wins over the AI.",
+      "operatingHoursEnable": "Enable operating hours",
+      "operatingTimezone": "Timezone",
+      "operatingClosed": "Closed",
+      "operatingOpen": "Open",
+      "operatingAddRange": "Add range",
+      "operatingRemoveRange": "Remove range",
+      "outsideHoursMode": "Outside operating hours",
+      "outsideModeMessage": "Send a holding message",
+      "outsideModeHandoff": "Hand off to a human",
+      "outsideModeSilent": "Stay silent until service hours",
+      "outsideHoursMessage": "Holding message",
+      "outsideHoursMessagePlaceholder": "Thank you for contacting Almaz Tour. We will reply during our next service hours.",
+      "outsideHoursMessageHint": "Sent at most once per conversation in 12 hours, only as a 24-hour session reply.",
+      "dayMon": "Monday",
+      "dayTue": "Tuesday",
+      "dayWed": "Wednesday",
+      "dayThu": "Thursday",
+      "dayFri": "Friday",
+      "daySat": "Saturday",
+      "daySun": "Sunday"
     },
     "aiKnowledge": {
       "loadFailed": "Falha ao carregar a base de conhecimento",
@@ -2348,7 +2463,7 @@
     "titleJoin": "Criar conta e entrar na equipe",
     "title": "Criar conta",
     "descJoin": "Confirme seu e-mail e depois aceite o convite para entrar na sua equipe.",
-    "desc": "Comece a usar o Modelo de CRM para WhatsApp",
+    "desc": "Comece a usar o LabbaikWA",
     "fullNameLabel": "Nome completo",
     "fullNamePlaceholder": "João Silva",
     "emailLabel": "E-mail",
@@ -2540,7 +2655,7 @@
     "lastMessage": " Última mensagem do cliente: “{message}”"
   },
   "Metadata": {
-    "description": "Modelo de CRM para WhatsApp que você pode hospedar por conta própria."
+    "description": "LabbaikWA — CRM de WhatsApp para a Almaz Tour."
   },
   "Currency": {
     "IDR": "Rupia indonésia",
@@ -2992,7 +3107,10 @@
       "nameTriggerRequired": "Nome e gatilho são obrigatórios"
     },
     "contacts": {
-      "tagIdRequired": "tag_id é obrigatório"
+      "tagIdRequired": "tag_id é obrigatório",
+      "optInStatusInvalid": "whatsapp_opt_in_status deve ser unknown, opted_in ou opted_out",
+      "optInSourceRequired": "Uma fonte de opt-in é obrigatória ao marcar um contato como opted_in",
+      "notFound": "Contato não encontrado"
     },
     "flows": {
       "statusInvalid": "O status deve ser 'draft', 'active' ou 'archived'",
@@ -3014,7 +3132,8 @@
       "recipientsRequired": "Informe `recipients` (preferencial) ou `phone_numbers` — deve ser uma lista não vazia",
       "templateNameRequired": "O nome do modelo é obrigatório",
       "templateMalformed": "O registro local do modelo está corrompido — use \"Sincronizar da Meta\" em Configurações para corrigi-lo antes de disparar.",
-      "invalidPhoneFormat": "Formato de número de telefone inválido"
+      "invalidPhoneFormat": "Formato de número de telefone inválido",
+      "notFound": "Transmissão não encontrada"
     },
     "whatsappConfig": {
       "fetchFailed": "Falha ao buscar a configuração",
@@ -3025,7 +3144,7 @@
       "wabaIdDigits": "O WhatsApp Business Account ID deve conter apenas dígitos — copie-o de Meta → WhatsApp → API Setup.",
       "pinDigits": "O PIN deve ter exatamente 6 dígitos.",
       "validateFailed": "Falha ao validar a configuração",
-      "numberLinkedElsewhere": "Este número do WhatsApp já está vinculado a outra conta nesta instância. Cada número de telefone só pode ser conectado a um usuário do wacrm.",
+      "numberLinkedElsewhere": "Este número do WhatsApp já está vinculado a outra conta nesta instância. Cada número de telefone só pode ser conectado a um usuário do LabbaikWA.",
       "encryptFailed": "Falha ao criptografar o token. Verifique se a ENCRYPTION_KEY é uma string hexadecimal válida de 64 caracteres nas suas variáveis de ambiente.",
       "updateFailed": "Falha ao atualizar a configuração",
       "saveFailed": "Falha ao salvar a configuração",
@@ -3082,6 +3201,71 @@
       "submitFailed": "Falha ao enviar o modelo.",
       "metaApiStatus": "Erro da API da Meta: {status}",
       "syncFailed": "Falha ao sincronizar os modelos"
+    },
+    "contactLists": {
+      "nameRequired": "O nome da lista é obrigatório",
+      "nameExists": "Já existe uma lista com este nome",
+      "notFound": "Lista de contatos não encontrada",
+      "contactIdsRequired": "contact_ids deve ser uma matriz não vazia"
     }
+  },
+  "ChatbotClassic": {
+    "title": "Classic Chatbot",
+    "description": "Automatic keyword replies without AI. When a keyword matches, this reply wins over the AI chatbot.",
+    "addTrigger": "Add trigger",
+    "empty": "No keyword triggers yet. Add your first one, for example the word \"price\" replying with package info.",
+    "loadFailed": "Failed to load triggers.",
+    "keywords": "Keywords",
+    "matchMode": "Match mode",
+    "matchExact": "Exact match",
+    "matchContains": "Contains",
+    "matchStartsWith": "Starts with",
+    "matchWord": "Whole word",
+    "replyType": "Reply type",
+    "replyText": "Free text",
+    "replyTemplate": "WhatsApp template",
+    "replyTextLabel": "Reply text",
+    "replyTextPlaceholder": "Assalamualaikum, thank you for contacting Almaz Tour...",
+    "templateName": "Template name",
+    "templateLanguage": "Template language",
+    "active": "Active",
+    "inactive": "Inactive",
+    "edit": "Edit",
+    "delete": "Delete",
+    "cancel": "Cancel",
+    "save": "Save trigger",
+    "saving": "Saving...",
+    "name": "Trigger name",
+    "namePlaceholder": "Package price info",
+    "keywordsHint": "Separate multiple keywords with commas.",
+    "deleteTitle": "Delete this trigger?",
+    "deleteDesc": "This keyword trigger will be deleted and will no longer reply to inbound messages.",
+    "toastSaved": "Trigger saved.",
+    "toastDeleted": "Trigger deleted.",
+    "toastError": "Failed to save trigger.",
+    "complexAutomation": "This trigger has extra steps in the Automations builder; edit it there so nothing is overwritten.",
+    "openBuilder": "Open builder",
+    "replySummaryText": "Text reply",
+    "replySummaryTemplate": "Template {name}",
+    "executions": "Ran {count} times",
+    "replyList": "Lista de opções"
+  },
+  "WebhookLogs": {
+    "title": "Webhook history",
+    "subtitle": "Summary log of inbound Meta webhooks and outbound LabbaikWA webhooks. Payload contents are not stored.",
+    "direction": "Direction",
+    "status": "Status",
+    "event": "Event",
+    "time": "Time",
+    "http": "HTTP",
+    "error": "Error",
+    "all": "All",
+    "inbound": "Inbound",
+    "outbound": "Outbound",
+    "received": "Received",
+    "delivered": "Delivered",
+    "failed": "Failed",
+    "ignored": "Ignored",
+    "empty": "No webhook entries yet. Entries appear once a WhatsApp number is connected and events flow in or out."
   }
 }

@@ -17,10 +17,15 @@ interface AiConfigRow {
   sales_system_prompt: string | null
   lead_intelligence_enabled: boolean | null
   ai_deal_threshold: number | null
+  operating_hours_enabled: boolean | null
+  operating_timezone: string | null
+  operating_hours: Record<string, [string, string][]> | null
+  outside_hours_mode: string | null
+  outside_hours_message: string | null
 }
 
 const CONFIG_COLUMNS =
-  'provider, model, base_url, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key, cs_system_prompt, sales_system_prompt, lead_intelligence_enabled, ai_deal_threshold'
+  'provider, model, base_url, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key, cs_system_prompt, sales_system_prompt, lead_intelligence_enabled, ai_deal_threshold, operating_hours_enabled, operating_timezone, operating_hours, outside_hours_mode, outside_hours_message'
 
 /**
  * Load and decrypt the account's AI config for *use* (draft or
@@ -85,6 +90,14 @@ export async function loadAiConfig(
     salesSystemPrompt: row.sales_system_prompt ?? null,
     leadIntelligenceEnabled: row.lead_intelligence_enabled !== false,
     aiDealThreshold: Math.min(100, Math.max(0, row.ai_deal_threshold ?? 70)),
+    operatingHoursEnabled: row.operating_hours_enabled === true,
+    operatingTimezone: row.operating_timezone ?? 'Asia/Jakarta',
+    operatingHours: row.operating_hours ?? {},
+    outsideHoursMode:
+      row.outside_hours_mode === 'handoff' || row.outside_hours_mode === 'silent'
+        ? row.outside_hours_mode
+        : 'message',
+    outsideHoursMessage: row.outside_hours_message ?? null,
   }
 }
 

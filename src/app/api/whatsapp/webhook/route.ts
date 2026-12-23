@@ -28,6 +28,7 @@ import { resumeAwaitingReply, runAutomationsForTrigger } from '@/lib/automations
 import { dispatchInboundToFlows } from '@/lib/flows/engine'
 import { dispatchInboundToAiReply } from '@/lib/ai/auto-reply'
 import { dispatchWebhookEvent } from '@/lib/webhooks/deliver'
+import { logWebhookDelivery } from '@/lib/webhooks/log'
 import {
   applyBroadcastRecipientStatus,
   flagBroadcastReply,
@@ -355,14 +356,28 @@ async function processWebhook(
 
       const value = change.value
 
+      // Ringkas delivery history (metadata + payload hash only). The
+      // account resolved here is reused by the status branch below;
+      // rows without an account would be hidden by RLS anyway.
+      const changeAccountId = await resolveAccountForPhoneNumber(
+        value.metadata?.phone_number_id,
+        signer
+      )
+      if (changeAccountId) {
+        await logWebhookDelivery(supabaseAdmin(), {
+          accountId: changeAccountId,
+          direction: 'inbound',
+          source: 'meta',
+          eventType: change.field,
+          status: 'received',
+          payload: JSON.stringify(change),
+        })
+      }
+
       // Handle status updates
       if (value.statuses) {
-        const statusAccountId = await resolveAccountForPhoneNumber(
-          value.metadata?.phone_number_id,
-          signer
-        )
         for (const status of value.statuses) {
-          await handleStatusUpdate(status, statusAccountId)
+          await handleStatusUpdate(status, changeAccountId)
         }
       }
 
@@ -966,6 +981,7 @@ async function processMessage(
       // Lets the bot show "typing…" (and mark the message read) while
       // the reply is generated.
       inboundMessageId: message.id,
+      inboundText,
     })
   }
 

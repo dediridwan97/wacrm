@@ -17,6 +17,7 @@ import { useTranslations } from 'next-intl';
 import { extractTemplateVariables } from '@/lib/whatsapp/template-validators';
 import { CONTACT_VARIABLE_FIELDS, contactVariableValue } from '@/lib/broadcast-variables';
 import { isSendableMediaUrl } from '@/lib/storage/media-ref';
+import { TemplatePreview } from '@/components/templates/template-preview';
 
 type VariableType = 'static' | 'field' | 'custom_field';
 
@@ -32,6 +33,8 @@ interface Step3Props {
   /** Media URL for an IMAGE/VIDEO/DOCUMENT header, when the template has one. */
   headerMediaUrl: string;
   onHeaderMediaUrlChange: (url: string) => void;
+  /** When the audience is an explicit list, preview with a real member. */
+  contactListId?: string;
   onNext: () => void;
   onBack: () => void;
 }
@@ -61,6 +64,7 @@ export function Step3Personalize({
   onUpdate,
   headerMediaUrl,
   onHeaderMediaUrlChange,
+  contactListId,
   onNext,
   onBack,
 }: Step3Props) {
@@ -79,15 +83,37 @@ export function Step3Personalize({
     let cancelled = false;
     (async () => {
       const supabase = createClient();
-      const [fieldsRes, contactRes] = await Promise.all([
-        supabase.from('custom_fields').select('*').order('field_name'),
-        supabase
+      const fieldsRes = await supabase
+        .from('custom_fields')
+        .select('*')
+        .order('field_name');
+      // Preview recipient: first member of the chosen list when the
+      // audience is a list, otherwise the newest contact.
+      let contactRes: { data: Contact | null } = { data: null };
+      if (contactListId) {
+        const { data: member } = await supabase
+          .from('contact_list_members')
+          .select('contact_id')
+          .eq('list_id', contactListId)
+          .order('contact_id')
+          .limit(1)
+          .maybeSingle();
+        if (member?.contact_id) {
+          contactRes = await supabase
+            .from('contacts')
+            .select('*')
+            .eq('id', member.contact_id)
+            .maybeSingle();
+        }
+      }
+      if (!contactRes.data) {
+        contactRes = await supabase
           .from('contacts')
           .select('*')
           .order('created_at', { ascending: false })
           .limit(1)
-          .maybeSingle(),
-      ]);
+          .maybeSingle();
+      }
       if (cancelled) return;
 
       setCustomFields(fieldsRes.data ?? []);
@@ -114,7 +140,7 @@ export function Step3Personalize({
     return () => {
       cancelled = true;
     };
-  }, []);
+  }, [contactListId]);
 
   // Positional {{1}} or named {{customer_name}} placeholders.
   const placeholders = useMemo(
@@ -180,7 +206,7 @@ export function Step3Personalize({
    * possible. Placeholders keyed by "{{N}}" or "{{name}}" map to
    * variable key "N" / "name".
    */
-  const previewText = useMemo(() => {
+  const previewValues = useMemo(() => {
     const contact = firstContact ?? {
       ...SAMPLE_CONTACT,
       name: t('personalize.sampleName'),
@@ -189,33 +215,25 @@ export function Step3Personalize({
     const customValues = firstContact
       ? firstContactCustomValues
       : new Map<string, string>();
-
-    let text = template.body_text;
-    for (const placeholder of placeholders) {
+    return placeholders.map((placeholder) => {
       const key = placeholder.replace(/^\{\{|\}\}$/g, '');
       const mapping = variables[key];
-      let replacement = placeholder;
+      if (!mapping?.value) return '';
+      if (mapping.type === 'static') return mapping.value;
+      if (mapping.type === 'field')
+        return contactVariableValue(contact, mapping.value) ?? '';
+      return customValues.get(mapping.value) ?? '';
+    });
+  }, [variables, placeholders, firstContact, firstContactCustomValues, t]);
 
-      if (mapping) {
-        if (mapping.type === 'static' && mapping.value) {
-          replacement = mapping.value;
-        } else if (mapping.type === 'field' && mapping.value) {
-          replacement = contactVariableValue(contact, mapping.value) ?? placeholder;
-        } else if (mapping.type === 'custom_field' && mapping.value) {
-          replacement = customValues.get(mapping.value) || placeholder;
-        }
-      }
-      text = text.replaceAll(placeholder, replacement);
-    }
-    return text;
-  }, [
-    template.body_text,
-    variables,
-    placeholders,
-    firstContact,
-    firstContactCustomValues,
-    t,
-  ]);
+  // Mapped variables that resolve empty for the preview recipient.
+  // The server re-checks every eligible recipient before scheduling
+  // and reports the affected count; this is the early warning.
+  const emptyPreviewKeys = placeholders.filter(
+    (placeholder, i) =>
+      variables[placeholder.replace(/^\{\{|\}\}$/g, '')]?.value &&
+      !previewValues[i]?.trim(),
+  );
 
   const previewLabel = firstContact
     ? firstContact.name || firstContact.phone
@@ -399,13 +417,24 @@ export function Step3Personalize({
             <Loader2 className="h-3.5 w-3.5 animate-spin text-primary" />
           )}
         </div>
-        <div className="rounded-lg bg-[#0e1a12] p-3">
-          <div className="ml-auto max-w-[85%] rounded-lg bg-primary/30 px-3 py-2 shadow-sm">
-            <p className="whitespace-pre-wrap text-sm text-primary">
-              {previewText}
-            </p>
-          </div>
-        </div>
+        <TemplatePreview
+          input={{
+            header_type: template.header_type ?? 'none',
+            header_content: template.header_content,
+            header_media_url: headerMediaUrl || template.header_media_url,
+            body_text: template.body_text,
+            bodyValues: previewValues,
+            footer_text: template.footer_text,
+            buttons: template.buttons,
+          }}
+        />
+        {emptyPreviewKeys.length > 0 && (
+          <p className="mt-2 text-xs text-amber-300">
+            {t('personalize.emptyValueWarning', {
+              keys: emptyPreviewKeys.join(', '),
+            })}
+          </p>
+        )}
       </div>
 
       {unmappedKeys.length > 0 && (

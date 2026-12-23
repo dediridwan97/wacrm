@@ -285,6 +285,6 @@ export async function markBroadcastSending(
 ): Promise<void> {
   await db
     .from('broadcasts')
-    .update({ status: 'sending', updated_at: new Date().toISOString() })
+    .update({ status: 'sending', paused_at: null, updated_at: new Date().toISOString() })
     .eq('id', broadcastId);
 }

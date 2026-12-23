@@ -27,6 +27,7 @@ import { buildSignatureHeader } from '@/lib/webhooks/sign';
 import { isDeliverableUrl } from '@/lib/webhooks/ssrf';
 import { pinnedFetch } from '@/lib/webhooks/pinned-fetch';
 import type { WebhookEvent } from '@/lib/webhooks/events';
+import { logWebhookDelivery } from '@/lib/webhooks/log';
 
 /** Per-endpoint HTTP timeout. Kept short — this runs in `after()`. */
 export const DELIVERY_TIMEOUT_MS = 5000;
@@ -75,7 +76,7 @@ export async function dispatchWebhookEvent(
 
     await Promise.allSettled(
       (rows as EndpointRow[]).map((row) =>
-        deliverOne(db, row, event, payload, tsSeconds)
+        deliverOne(db, accountId, row, event, payload, tsSeconds)
       )
     );
   } catch (err) {
@@ -86,17 +87,36 @@ export async function dispatchWebhookEvent(
 
 async function deliverOne(
   db: SupabaseClient,
+  accountId: string,
   row: EndpointRow,
   event: WebhookEvent,
   payload: string,
   tsSeconds: number
 ): Promise<void> {
+  const log = (
+    status: 'delivered' | 'failed',
+    httpStatus: number | null,
+    errorMessage: string | null,
+  ) =>
+    logWebhookDelivery(db, {
+      accountId,
+      endpointId: row.id,
+      direction: 'outbound',
+      source: 'wacrm',
+      eventType: event,
+      status,
+      httpStatus,
+      payload,
+      errorMessage,
+    });
+
   // SSRF guard: refuse to POST to a host that resolves to a private /
   // loopback / link-local address. Counts as a failure so a
   // misconfigured internal URL surfaces and eventually auto-disables.
   if (!(await isDeliverableUrl(row.url))) {
     console.warn('[webhooks] refusing non-public delivery target for', row.id);
     await recordFailure(db, row);
+    await log('failed', null, 'non-public delivery target refused');
     return;
   }
 
@@ -108,6 +128,7 @@ async function deliverOne(
     // signature — count it as a failure so it eventually auto-disables.
     console.error('[webhooks] secret decrypt failed for', row.id, err);
     await recordFailure(db, row);
+    await log('failed', null, 'secret decrypt failed');
     return;
   }
 
@@ -127,7 +148,15 @@ async function deliverOne(
       redirect: 'manual',
       signal: AbortSignal.timeout(DELIVERY_TIMEOUT_MS),
     });
-    if (!res.ok) throw new Error(`endpoint responded ${res.status}`);
+    if (!res.ok) {
+      await log('failed', res.status, `endpoint responded ${res.status}`);
+      const httpError = new Error(`endpoint responded ${res.status}`) as Error & {
+        logged?: boolean;
+      };
+      httpError.logged = true;
+      throw httpError;
+    }
+    await log('delivered', res.status, null);
 
     // Success: clear the failure streak.
     await db
@@ -139,6 +168,13 @@ async function deliverOne(
       `[webhooks] delivery to ${row.id} failed:`,
       err instanceof Error ? err.message : err
     );
+    if (!(err as { logged?: boolean })?.logged) {
+      await log(
+        'failed',
+        null,
+        err instanceof Error ? err.message : 'delivery failed',
+      );
+    }
     await recordFailure(db, row);
   }
 }

@@ -270,6 +270,17 @@ export async function deliverBroadcast(
   plan: BroadcastPlan
 ): Promise<void> {
   for (const recipient of plan.planned) {
+    // Pause/cancel takes effect at the next recipient boundary. The
+    // status read is one indexed lookup per recipient, negligible
+    // next to the Meta send that follows it.
+    const { data: current } = await db
+      .from('broadcasts')
+      .select('status')
+      .eq('id', plan.broadcastId)
+      .maybeSingle();
+    if (current?.status === 'paused' || current?.status === 'cancelled') {
+      return;
+    }
     const variants = phoneVariants(recipient.phone);
     let sentMessageId: string | null = null;
     let lastError: string | null = null;
@@ -357,11 +368,14 @@ export async function finalizeBroadcastStatus(
     .select('id', { count: 'exact', head: true })
     .eq('broadcast_id', broadcastId);
 
+  // Only a campaign still in `sending` may settle — never overwrite a
+  // pause or cancel that landed while this pass was running.
   await db
     .from('broadcasts')
     .update({
       status: failed > 0 && failed === (total ?? 0) ? 'failed' : 'sent',
       updated_at: new Date().toISOString(),
     })
-    .eq('id', broadcastId);
+    .eq('id', broadcastId)
+    .eq('status', 'sending');
 }

@@ -16,6 +16,12 @@ import {
 } from '@/lib/flows/meta-send'
 import { sendTypingIndicator } from '@/lib/whatsapp/meta-api'
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit'
+import {
+  isWithinOperatingHours,
+  outsideHoursMode,
+} from './operating-hours'
+import { keywordTriggerMatches } from '@/lib/automations/keyword-match'
+import type { KeywordMatchTriggerConfig } from '@/types'
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -29,6 +35,11 @@ interface DispatchArgs {
    *  a typing indicator (which also marks it read) is shown while the
    *  reply is generated. Optional so older callers keep working. */
   inboundMessageId?: string
+  /** Plain text of the inbound, used to decide whether a keyword
+   *  automation actually matches (classic chatbot wins only then). */
+  inboundText?: string
+  /** Injectable clock for operating-hours tests. */
+  now?: Date
 }
 
 /**
@@ -59,7 +70,9 @@ export async function dispatchInboundToAiReply(
     contactId,
     configOwnerUserId,
     inboundMessageId,
+    inboundText,
   } = args
+  const now = args.now ?? new Date()
 
   try {
     const db = supabaseAdmin()
@@ -77,12 +90,25 @@ export async function dispatchInboundToAiReply(
     // auto-responders.)
     const { data: autoResponders } = await db
       .from('automations')
-      .select('id')
+      .select('id, trigger_type, trigger_config')
       .eq('account_id', accountId)
       .eq('is_active', true)
       .in('trigger_type', ['new_message_received', 'keyword_match'])
-      .limit(1)
-    if (autoResponders && autoResponders.length > 0) return
+      .limit(50)
+    // Priority: a classic keyword trigger that actually matches this
+    // message wins over the AI (and a new-message automation always
+    // fires). A keyword trigger that does not match no longer blocks
+    // the AI for every other message. Without the inbound text we
+    // cannot tell, so we keep the old safe stand-down.
+    const deterministicWins = (autoResponders ?? []).some((row) => {
+      if (row.trigger_type === 'new_message_received') return true
+      if (inboundText == null) return true
+      return keywordTriggerMatches(
+        row.trigger_config as KeywordMatchTriggerConfig,
+        inboundText,
+      )
+    })
+    if (deterministicWins) return
 
     const { data: conv, error: convErr } = await db
       .from('conversations')
@@ -95,6 +121,24 @@ export async function dispatchInboundToAiReply(
     // Cheap early-out; the authoritative cap check is the atomic claim
     // below (this read can race a concurrent inbound).
     if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) return
+
+    // Operating-hours gate: outside service hours the AI does not
+    // answer. What happens instead is the account's choice — a
+    // holding message (once per conversation per 12h), a handoff to
+    // the configured human, or silence. The 24h window is open here
+    // because the customer just wrote in, so the holding message is
+    // a normal session reply, never a template blast.
+    if (!isWithinOperatingHours(config, now)) {
+      await handleOutsideOperatingHours(db, {
+        accountId,
+        conversationId,
+        contactId,
+        configOwnerUserId,
+        config,
+        now,
+      })
+      return
+    }
 
     const messages = await buildConversationContext(db, conversationId)
     if (messages.length === 0) return
@@ -236,6 +280,57 @@ export async function dispatchInboundToAiReply(
   } catch (err) {
     console.error('[ai auto-reply] dispatch failed:', err)
   }
+}
+
+
+async function handleOutsideOperatingHours(
+  db: ReturnType<typeof supabaseAdmin>,
+  args: {
+    accountId: string
+    conversationId: string
+    contactId: string
+    configOwnerUserId: string
+    config: AiConfig
+    now: Date
+  },
+): Promise<void> {
+  const mode = outsideHoursMode(args.config)
+  if (mode === 'silent') return
+  if (mode === 'handoff') {
+    // Route to the configured human (never stomp an assignment). The
+    // AI is not disabled for the thread: once the human unassigns or
+    // resolves it, operating hours decide again on the next inbound.
+    if (args.config.handoffAgentId) {
+      await db
+        .from('conversations')
+        .update({ assigned_agent_id: args.config.handoffAgentId })
+        .eq('id', args.conversationId)
+        .is('assigned_agent_id', null)
+    }
+    return
+  }
+  const text = args.config.outsideHoursMessage?.trim()
+  if (!text) return
+  // Once per conversation per 12 hours: a customer writing five
+  // messages at 2am gets one holding reply, not five.
+  const since = new Date(args.now.getTime() - 12 * 60 * 60 * 1000).toISOString()
+  const { data: recent } = await db
+    .from('messages')
+    .select('id')
+    .eq('conversation_id', args.conversationId)
+    .eq('content_text', text)
+    .neq('sender_type', 'customer')
+    .gte('created_at', since)
+    .limit(1)
+  if (recent && recent.length > 0) return
+  await engineSendText({
+    accountId: args.accountId,
+    userId: args.configOwnerUserId,
+    conversationId: args.conversationId,
+    contactId: args.contactId,
+    text,
+    aiGenerated: false,
+  })
 }
 
 async function hasNewerInbound(
