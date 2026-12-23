@@ -2509,6 +2509,7 @@
     "description": "Self-hostable CRM template for WhatsApp."
   },
   "Currency": {
+    "IDR": "Indonesian Rupiah",
     "USD": "US Dollar",
     "EUR": "Euro",
     "GBP": "British Pound",

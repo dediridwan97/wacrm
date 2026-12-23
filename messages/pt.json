@@ -2509,6 +2509,7 @@
     "description": "Modelo de CRM para WhatsApp que você pode hospedar por conta própria."
   },
   "Currency": {
+    "IDR": "Rupia indonésia",
     "USD": "Dólar americano",
     "EUR": "Euro",
     "GBP": "Libra esterlina",

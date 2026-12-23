@@ -2509,6 +2509,7 @@
     "description": "Plantilla de CRM para WhatsApp que puedes alojar tú mismo."
   },
   "Currency": {
+    "IDR": "Rupia indonesia",
     "USD": "Dólar estadounidense",
     "EUR": "Euro",
     "GBP": "Libra esterlina",

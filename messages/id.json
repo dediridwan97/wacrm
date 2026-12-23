@@ -2509,6 +2509,7 @@
     "description": "Template CRM WhatsApp yang dapat di-hosting sendiri."
   },
   "Currency": {
+    "IDR": "Rupiah",
     "USD": "Dolar AS",
     "EUR": "Euro",
     "GBP": "Pound Britania",
