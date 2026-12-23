@@ -153,4 +153,25 @@ describe('POST /api/ai/config stored key reuse', () => {
     ])
     expect(h.updates[0]).toMatchObject({ base_url: 'https://1.1.1.1/v1', api_key: 'enc:new-key' })
   })
+
+  it('accepts meta_muse without a base_url and stores base_url null', async () => {
+    const res = await post({
+      provider: 'meta_muse',
+      model: 'muse-spark-1.3',
+      base_url: 'https://8.8.8.8/v1',
+      api_key: 'meta-key',
+    })
+    expect(res.status).toBe(200)
+    expect(h.validateCalls).toEqual([
+      { provider: 'meta_muse', apiKey: 'meta-key', baseUrl: null },
+    ])
+    expect(h.updates[0]).toMatchObject({ provider: 'meta_muse', base_url: null })
+  })
+
+  it('refuses to reuse another provider stored key for meta_muse', async () => {
+    const res = await post({ provider: 'meta_muse', model: 'muse-spark-1.3' })
+    expect(res.status).toBe(400)
+    expect(h.validateCalls).toHaveLength(0)
+    expect(h.updates).toHaveLength(0)
+  })
 })
