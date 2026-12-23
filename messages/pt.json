@@ -44,7 +44,10 @@
     "menuSignOut": "Sair",
     "chatbot": "Classic Chatbot",
     "webhookLogs": "Webhook history",
-    "templates": "Modelos"
+    "templates": "Modelos",
+    "openwa": "OpenWA",
+    "openwaHint": "Abrir o painel do OpenWA em uma nova guia",
+    "openwaSetupHint": "Defina primeiro a URL base do OpenWA nas Configurações do WhatsApp"
   },
   "Header": {
     "dashboard": "Painel",

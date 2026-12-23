@@ -44,7 +44,10 @@
     "menuSignOut": "Cerrar sesión",
     "chatbot": "Classic Chatbot",
     "webhookLogs": "Webhook history",
-    "templates": "Plantillas"
+    "templates": "Plantillas",
+    "openwa": "OpenWA",
+    "openwaHint": "Abrir el panel de OpenWA en una pestaña nueva",
+    "openwaSetupHint": "Configura primero la URL base de OpenWA en Ajustes de WhatsApp"
   },
   "Header": {
     "dashboard": "Panel",

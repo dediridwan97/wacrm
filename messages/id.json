@@ -44,7 +44,10 @@
     "menuSignOut": "Keluar",
     "chatbot": "Chatbot Klasik",
     "webhookLogs": "Riwayat Webhook",
-    "templates": "Template"
+    "templates": "Template",
+    "openwa": "OpenWA",
+    "openwaHint": "Buka dashboard OpenWA di tab baru",
+    "openwaSetupHint": "Isi Base URL OpenWA di Pengaturan WhatsApp dulu"
   },
   "Header": {
     "dashboard": "Dasbor",

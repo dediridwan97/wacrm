@@ -44,7 +44,10 @@
     "menuSignOut": "Sign out",
     "chatbot": "Classic Chatbot",
     "webhookLogs": "Webhook history",
-    "templates": "Templates"
+    "templates": "Templates",
+    "openwa": "OpenWA",
+    "openwaHint": "Open the OpenWA dashboard in a new tab",
+    "openwaSetupHint": "Set the OpenWA Base URL in WhatsApp Settings first"
   },
   "Header": {
     "dashboard": "Dashboard",

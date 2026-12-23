@@ -44,7 +44,10 @@
     "menuSignOut": "로그아웃",
     "chatbot": "Classic Chatbot",
     "webhookLogs": "Webhook history",
-    "templates": "템플릿"
+    "templates": "템플릿",
+    "openwa": "OpenWA",
+    "openwaHint": "새 탭에서 OpenWA 대시보드 열기",
+    "openwaSetupHint": "먼저 WhatsApp 설정에서 OpenWA 기본 URL을 입력하세요"
   },
   "Header": {
     "dashboard": "대시보드",

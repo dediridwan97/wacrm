@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useTotalUnread } from "@/hooks/use-total-unread";
@@ -11,6 +11,7 @@ import {
   Bell,
   Bot,
   Crown,
+  ExternalLink,
   GitBranch,
   LayoutDashboard,
   LayoutTemplate,
@@ -29,7 +30,8 @@ import {
   X,
   Zap,
 } from "lucide-react";
-import type { AccountRole } from "@/lib/auth/roles";
+import { canEditSettings, type AccountRole } from "@/lib/auth/roles";
+import { openWaDashboardUrl } from "@/lib/whatsapp/openwa-dashboard-link";
 
 // Per-role chip metadata used in the sidebar's account strip + the
 // Members tab roster. Keeping this near both consumers in a single
@@ -125,6 +127,29 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
   const totalUnread = useTotalUnread();
   const unreadNotifications = useUnreadNotifications();
+  // Menu dashboard OpenWA: hanya peran yang boleh mengelola
+  // WhatsApp (admin/owner, sama dengan syarat API konfigurasinya).
+  // Alamatnya dari Base URL tersimpan di pengaturan transport;
+  // tidak ada API key yang ditempel dan tidak ada login otomatis,
+  // dashboard OpenWA tetap meminta API key admin saat dibuka.
+  const canManageWhatsApp = accountRole
+    ? canEditSettings(accountRole)
+    : false;
+  const [openWaBaseUrl, setOpenWaBaseUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!canManageWhatsApp) return;
+    let cancelled = false;
+    fetch("/api/whatsapp/openwa-config")
+      .then((r) => (r.ok ? r.json() : null))
+      .then((d) => {
+        if (!cancelled) setOpenWaBaseUrl(d?.openwa_base_url ?? null);
+      })
+      .catch(() => undefined);
+    return () => {
+      cancelled = true;
+    };
+  }, [canManageWhatsApp]);
+  const openWaUrl = openWaDashboardUrl(openWaBaseUrl);
   // Only surface the account-name strip when it actually carries
   // information. A solo user's personal account is named after them
   // (the 017 signup trigger seeds it from `full_name`), so showing it
@@ -272,6 +297,35 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 </li>
               );
             })}
+            {canManageWhatsApp && (
+              <li>
+                {openWaUrl ? (
+                  <a
+                    href={openWaUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    title={t("openwaHint")}
+                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:py-2"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    <span className="flex-1">{t("openwa")}</span>
+                  </a>
+                ) : (
+                  // Base URL belum tersimpan: arahkan ke Pengaturan
+                  // WhatsApp agar transport OpenWA diisi dulu,
+                  // konsisten dengan item menu lain yang selalu
+                  // bisa diklik.
+                  <Link
+                    href="/settings?tab=whatsapp"
+                    title={t("openwaSetupHint")}
+                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:py-2"
+                  >
+                    <ExternalLink className="h-4 w-4" />
+                    <span className="flex-1">{t("openwa")}</span>
+                  </Link>
+                )}
+              </li>
+            )}
           </ul>
 
           <div className="my-4 border-t border-border" />
