@@ -5,6 +5,7 @@ describe('canReuseStoredAiKey', () => {
   it('reuses the key for the same hosted provider', () => {
     expect(canReuseStoredAiKey({ provider: 'openai', base_url: null }, 'openai', null)).toBe(true)
     expect(canReuseStoredAiKey({ provider: 'anthropic', base_url: null }, 'anthropic', null)).toBe(true)
+    expect(canReuseStoredAiKey({ provider: 'meta_muse', base_url: null }, 'meta_muse', null)).toBe(true)
   })
 
   it('refuses when there is no stored config', () => {
@@ -16,6 +17,11 @@ describe('canReuseStoredAiKey', () => {
     expect(canReuseStoredAiKey({ provider: 'openai', base_url: null }, 'anthropic', null)).toBe(false)
     expect(
       canReuseStoredAiKey({ provider: 'openai', base_url: null }, 'openai_compatible', 'https://8.8.8.8/v1'),
+    ).toBe(false)
+    expect(canReuseStoredAiKey({ provider: 'openai', base_url: null }, 'meta_muse', null)).toBe(false)
+    expect(canReuseStoredAiKey({ provider: 'meta_muse', base_url: null }, 'openai', null)).toBe(false)
+    expect(
+      canReuseStoredAiKey({ provider: 'meta_muse', base_url: null }, 'openai_compatible', 'https://api.meta.ai/v1'),
     ).toBe(false)
   })
 

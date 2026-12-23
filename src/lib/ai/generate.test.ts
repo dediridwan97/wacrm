@@ -4,6 +4,26 @@ vi.mock('@/lib/webhooks/pinned-fetch', () => ({
   pinnedFetch: (url: string, init: RequestInit) => globalThis.fetch(url, init),
   isBlockedDestinationError: () => false,
 }))
+// api.meta.ai does not resolve in the test sandbox; treat the fixed Meta
+// preset host as deliverable while keeping the real SSRF checks (private
+// IP literals, allow-list) for every other host.
+vi.mock('@/lib/webhooks/ssrf', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/webhooks/ssrf')>()
+  return {
+    ...actual,
+    isDeliverableUrl: async (
+      url: string,
+      opts?: Parameters<typeof actual.isDeliverableUrl>[1],
+    ) => {
+      try {
+        if (new URL(url).hostname === 'api.meta.ai') return true
+      } catch {
+        return false
+      }
+      return actual.isDeliverableUrl(url, opts)
+    },
+  }
+})
 import { generateReply, parseGeneration } from './generate'
 import { AiError, type AiConfig } from './types'
 
@@ -315,5 +335,35 @@ describe('generateReply — OpenAI-compatible', () => {
     ).rejects.toMatchObject({ code: 'provider_error' })
 
     expect(fetchMock.mock.calls[0][1].redirect).toBe('manual')
+  })
+})
+
+describe('generateReply — Meta Muse preset', () => {
+  it('dispatches to the Meta Model API endpoint, ignoring any stored baseUrl', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { content: 'Halo!' } }],
+          usage: { prompt_tokens: 9, completion_tokens: 3, total_tokens: 12 },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await generateReply({
+      config: config({
+        provider: 'meta_muse',
+        model: 'muse-spark-1.3',
+        baseUrl: 'https://8.8.8.8/v1',
+      }),
+      systemPrompt: 'sys',
+      messages: [{ role: 'user', content: 'Hi' }],
+    })
+
+    expect(result.text).toBe('Halo!')
+    const [url, opts] = fetchMock.mock.calls[0]
+    expect(url).toBe('https://api.meta.ai/v1/chat/completions')
+    expect(JSON.parse(opts.body).model).toBe('muse-spark-1.3')
   })
 })

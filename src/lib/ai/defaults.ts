@@ -14,7 +14,14 @@ export const AI_PROVIDER_DEFAULT_MODEL: Record<AiProvider, string> = {
   openai: 'gpt-5.4-mini',
   anthropic: 'claude-haiku-4-5-20251001',
   openai_compatible: 'model-id',
+  meta_muse: 'muse-spark-1.3',
 }
+
+/** Meta Model API endpoint (OpenAI-compatible). Fixed for the meta_muse preset. */
+export const META_MUSE_BASE_URL = 'https://api.meta.ai/v1'
+
+/** Quick-pick Muse models; the model field stays free text. */
+export const META_MUSE_MODELS = ['muse-spark-1.3', 'muse-wonder-1.0'] as const
 
 /**
  * Sentinel the model is instructed to emit (in auto-reply mode) when it

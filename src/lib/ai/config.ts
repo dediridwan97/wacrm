@@ -3,7 +3,7 @@ import { supabaseAdmin } from '@/lib/flows/admin-client'
 import type { AiConfig } from './types'
 
 interface AiConfigRow {
-  provider: 'openai' | 'anthropic' | 'openai_compatible'
+  provider: 'openai' | 'anthropic' | 'openai_compatible' | 'meta_muse'
   model: string
   base_url: string | null
   api_key: string
