@@ -14,6 +14,7 @@
  */
 
 export const THEME_IDS = [
+  "almaz",
   "violet",
   "emerald",
   "cobalt",
@@ -23,9 +24,9 @@ export const THEME_IDS = [
 
 export type ThemeId = (typeof THEME_IDS)[number];
 
-export const DEFAULT_THEME: ThemeId = "violet";
+export const DEFAULT_THEME: ThemeId = "almaz";
 
-export const STORAGE_KEY = "wacrm.theme";
+export const STORAGE_KEY = "wacrm.theme.almaz"; // bumped so the Almaz default replaces saved violet
 
 /**
  * MODE — the light/dark dimension, orthogonal to the accent theme.
@@ -67,6 +68,12 @@ export interface ThemeMeta {
 }
 
 export const THEMES: ReadonlyArray<ThemeMeta> = [
+  {
+    id: "almaz",
+    name: "Almaz",
+    tagline: "Navy dan emas khas logo Almaz Tour.",
+    swatch: "oklch(0.42 0.155 276)",
+  },
   {
     id: "violet",
     name: "Violet",
