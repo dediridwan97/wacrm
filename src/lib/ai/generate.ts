@@ -5,7 +5,7 @@ import {
   type ChatMessage,
   type GenerateResult,
 } from './types'
-import { HANDOFF_SENTINEL, META_MUSE_BASE_URL, aiRequestTimeoutMs } from './defaults'
+import { GEMINI_BASE_URL, HANDOFF_SENTINEL, META_MUSE_BASE_URL, aiRequestTimeoutMs } from './defaults'
 import { generateOpenAi } from './providers/openai'
 import { generateOpenAiCompatible } from './providers/openai-compatible'
 import { generateAnthropic } from './providers/anthropic'
@@ -49,6 +49,14 @@ export async function generateReply(args: GenerateArgs): Promise<GenerateResult>
       result = await generateOpenAiCompatible({
         ...providerArgs,
         baseUrl: META_MUSE_BASE_URL,
+      })
+      break
+    case 'gemini':
+      // Preset: Gemini's OpenAI-compatible endpoint is fixed, any
+      // stored baseUrl is ignored.
+      result = await generateOpenAiCompatible({
+        ...providerArgs,
+        baseUrl: GEMINI_BASE_URL,
       })
       break
     case 'anthropic':

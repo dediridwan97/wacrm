@@ -15,6 +15,7 @@ export const AI_PROVIDER_DEFAULT_MODEL: Record<AiProvider, string> = {
   anthropic: 'claude-haiku-4-5-20251001',
   openai_compatible: 'model-id',
   meta_muse: 'muse-spark-1.3',
+  gemini: 'gemini-3.5-flash-lite',
 }
 
 /** Meta Model API endpoint (OpenAI-compatible). Fixed for the meta_muse preset. */
@@ -22,6 +23,17 @@ export const META_MUSE_BASE_URL = 'https://api.meta.ai/v1'
 
 /** Quick-pick Muse models; the model field stays free text. */
 export const META_MUSE_MODELS = ['muse-spark-1.3', 'muse-wonder-1.0'] as const
+
+/** Google Gemini OpenAI-compatible endpoint. Fixed for the gemini preset. */
+export const GEMINI_BASE_URL = 'https://generativelanguage.googleapis.com/v1beta/openai'
+
+/** Quick-pick Gemini models; the model field stays free text. Flash-Lite
+ *  first: its free-tier quota is the most generous. */
+export const GEMINI_MODELS = [
+  'gemini-3.5-flash-lite',
+  'gemini-3.6-flash',
+  'gemini-3.8-flash',
+] as const
 
 /**
  * Sentinel the model is instructed to emit (in auto-reply mode) when it

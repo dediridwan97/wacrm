@@ -16,7 +16,8 @@ vi.mock('@/lib/webhooks/ssrf', async (importOriginal) => {
       opts?: Parameters<typeof actual.isDeliverableUrl>[1],
     ) => {
       try {
-        if (new URL(url).hostname === 'api.meta.ai') return true
+        const host = new URL(url).hostname
+        if (host === 'api.meta.ai' || host === 'generativelanguage.googleapis.com') return true
       } catch {
         return false
       }
@@ -365,5 +366,37 @@ describe('generateReply — Meta Muse preset', () => {
     const [url, opts] = fetchMock.mock.calls[0]
     expect(url).toBe('https://api.meta.ai/v1/chat/completions')
     expect(JSON.parse(opts.body).model).toBe('muse-spark-1.3')
+  })
+})
+
+describe('generateReply — Google Gemini preset', () => {
+  it('dispatches to the Gemini OpenAI-compatible endpoint, ignoring any stored baseUrl', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(
+      new Response(
+        JSON.stringify({
+          choices: [{ message: { content: 'Halo!' } }],
+          usage: { prompt_tokens: 9, completion_tokens: 3, total_tokens: 12 },
+        }),
+        { status: 200, headers: { 'Content-Type': 'application/json' } },
+      ),
+    )
+    vi.stubGlobal('fetch', fetchMock)
+
+    const result = await generateReply({
+      config: config({
+        provider: 'gemini',
+        model: 'gemini-3.5-flash-lite',
+        baseUrl: 'https://8.8.8.8/v1',
+      }),
+      systemPrompt: 'sys',
+      messages: [{ role: 'user', content: 'Hi' }],
+    })
+
+    expect(result.text).toBe('Halo!')
+    const [url, opts] = fetchMock.mock.calls[0]
+    expect(url).toBe(
+      'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
+    )
+    expect(JSON.parse(opts.body).model).toBe('gemini-3.5-flash-lite')
   })
 })

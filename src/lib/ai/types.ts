@@ -6,7 +6,7 @@
 // whether the account is on OpenAI or Anthropic.
 // ============================================================
 
-export type AiProvider = 'openai' | 'anthropic' | 'openai_compatible' | 'meta_muse'
+export type AiProvider = 'openai' | 'anthropic' | 'openai_compatible' | 'meta_muse' | 'gemini'
 
 /**
  * Account AI setup, decrypted and ready to use. Produced by
@@ -16,7 +16,7 @@ export type AiProvider = 'openai' | 'anthropic' | 'openai_compatible' | 'meta_mu
 export interface AiConfig {
   provider: AiProvider
   model: string
-  /** Base URL for OpenAI-compatible providers; null for native/preset providers (meta_muse always uses META_MUSE_BASE_URL). */
+  /** Base URL for OpenAI-compatible providers; null for native/preset providers (meta_muse/gemini always use their fixed preset endpoints). */
   baseUrl: string | null
   apiKey: string
   systemPrompt: string | null
