@@ -14,7 +14,7 @@ import { getT } from "@/lib/i18n/translate";
 import { APP_FORMAT_LOCALE } from "@/lib/i18n/format-locale";
 
 /** App-wide fallback when no account/deal currency is available. */
-export const DEFAULT_CURRENCY = "USD";
+export const DEFAULT_CURRENCY = "IDR";
 
 export interface CurrencyOption {
   /** ISO-4217 code, e.g. "USD". Stored verbatim in the DB. */
@@ -33,6 +33,7 @@ const t = getT("Currency");
  * list to offer more — nothing else needs to change.
  */
 export const CURRENCIES: CurrencyOption[] = [
+  { code: "IDR", label: t("IDR"), symbol: "Rp" },
   { code: "USD", label: t("USD"), symbol: "$" },
   { code: "EUR", label: t("EUR"), symbol: "€" },
   { code: "GBP", label: t("GBP"), symbol: "£" },
@@ -106,6 +107,15 @@ export function formatCurrencyShort(
  */
 export function formatCompactNumber(value: number): string {
   const v = Number(value || 0);
+  // Indonesian compact units: rb (ribu), jt (juta), M (miliar), with a
+  // comma decimal separator — "1,2 jt" instead of "1.2M".
+  if (APP_FORMAT_LOCALE?.startsWith("id")) {
+    const idNum = (n: number) => n.toFixed(1).replace(".", ",");
+    if (v >= 1_000_000_000) return `${idNum(v / 1_000_000_000)} M`;
+    if (v >= 1_000_000) return `${idNum(v / 1_000_000)} jt`;
+    if (v >= 1_000) return `${idNum(v / 1_000)} rb`;
+    return v.toFixed(0);
+  }
   if (v >= 1_000_000) return `${(v / 1_000_000).toFixed(1)}M`;
   if (v >= 1_000) return `${(v / 1_000).toFixed(1)}k`;
   return v.toFixed(0);
