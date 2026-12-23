@@ -26,7 +26,7 @@ import {
 } from '@/components/ui/select';
 import { SettingsPanelHead } from './settings-panel-head';
 import { AiKnowledgeCard } from './ai-knowledge';
-import { AI_PROVIDER_DEFAULT_MODEL } from '@/lib/ai/defaults';
+import { AI_PROVIDER_DEFAULT_MODEL, META_MUSE_MODELS } from '@/lib/ai/defaults';
 import type { AiProvider } from '@/lib/ai/types';
 import type { AccountMember } from '@/types';
 import { fetchAccountMembers, memberLabel } from '@/lib/account/members';
@@ -42,12 +42,14 @@ const HANDOFF_QUEUE = '__queue__';
 const PROVIDER_LABEL: Record<Exclude<AiProvider, 'openai_compatible'>, string> = {
   openai: 'OpenAI',
   anthropic: 'Anthropic (Claude)',
+  meta_muse: 'Meta Muse',
 };
 
 const KEY_PLACEHOLDER: Record<AiProvider, string> = {
   openai: 'sk-...',
   anthropic: 'sk-ant-...',
   openai_compatible: 'your-api-key',
+  meta_muse: 'your-meta-model-api-key',
 };
 
 export function AiConfig() {
@@ -144,6 +146,7 @@ export function AiConfig() {
       model === AI_PROVIDER_DEFAULT_MODEL.openai ||
       model === AI_PROVIDER_DEFAULT_MODEL.anthropic ||
       model === AI_PROVIDER_DEFAULT_MODEL.openai_compatible ||
+      (META_MUSE_MODELS as readonly string[]).includes(model) ||
       model.trim() === '';
     if (isDefaultModel) setModel(next === 'openai_compatible' ? '' : AI_PROVIDER_DEFAULT_MODEL[next]);
   };
@@ -313,6 +316,9 @@ export function AiConfig() {
                     <SelectItem value="openai_compatible">
                       {t('providerOpenAiCompatible')}
                     </SelectItem>
+                    <SelectItem value="meta_muse">
+                      {t('providerMetaMuse')}
+                    </SelectItem>
                   </SelectContent>
                 </Select>
               </div>
@@ -325,8 +331,39 @@ export function AiConfig() {
                   onChange={(e) => setModel(e.target.value)}
                   placeholder={AI_PROVIDER_DEFAULT_MODEL[provider]}
                   disabled={disabled}
+                  list={provider === 'meta_muse' ? 'ai-meta-muse-models' : undefined}
                 />
+                {provider === 'meta_muse' && (
+                  <>
+                    <datalist id="ai-meta-muse-models">
+                      {META_MUSE_MODELS.map((m) => (
+                        <option key={m} value={m} />
+                      ))}
+                    </datalist>
+                    <div className="flex flex-wrap gap-1.5">
+                      {META_MUSE_MODELS.map((m) => (
+                        <Button
+                          key={m}
+                          type="button"
+                          size="sm"
+                          variant={model === m ? 'secondary' : 'outline'}
+                          className="h-6 px-2 text-xs"
+                          disabled={disabled}
+                          onClick={() => setModel(m)}
+                        >
+                          {m}
+                        </Button>
+                      ))}
+                    </div>
+                  </>
+                )}
               </div>
+
+              {provider === 'meta_muse' && (
+                <div className="space-y-2">
+                  <p className="text-xs text-muted-foreground">{t('metaMuseHint')}</p>
+                </div>
+              )}
 
               {provider === 'openai_compatible' && (
                 <div className="space-y-2">
