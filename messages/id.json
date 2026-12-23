@@ -2253,6 +2253,8 @@
       "providerOpenAiCompatible": "API yang kompatibel dengan OpenAI",
       "providerMetaMuse": "Meta Muse",
       "metaMuseHint": "Preset Meta Model API (https://api.meta.ai/v1). Buat API key di dev.meta.ai pada menu API keys. Model default muse-spark-1.3 lebih cepat dan murah; muse-wonder-1.0 adalah yang paling canggih.",
+      "providerGemini": "Google Gemini",
+      "geminiHint": "Preset Google Gemini. Buat API key gratis di Google AI Studio (aistudio.google.com) — tanpa kartu, tetapi free tier ada batas kuotanya dan konten free tier dapat dipakai Google untuk memperbaiki produknya. Model default gemini-3.5-flash-lite kuota gratisnya paling longgar.",
       "baseUrl": "URL Dasar",
       "baseUrlHint": "URL Dasar untuk API yang kompatibel dengan OpenAI, misalnya https://api.groq.com/openai/v1. /chat/completions ditambahkan secara otomatis kecuali Anda menyertakan jalur itu sendiri.",
       "missingBaseUrl": "Masukkan URL Dasar untuk API yang kompatibel dengan OpenAI.",

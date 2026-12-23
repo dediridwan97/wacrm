@@ -2253,6 +2253,8 @@
       "providerOpenAiCompatible": "OpenAI 호환 API",
       "providerMetaMuse": "Meta Muse",
       "metaMuseHint": "Meta Model API 프리셋(https://api.meta.ai/v1)입니다. dev.meta.ai의 API keys에서 API 키를 만드세요. 기본 모델 muse-spark-1.3은 더 빠르고 저렴하며, muse-wonder-1.0은 가장 강력한 모델입니다.",
+      "providerGemini": "Google Gemini",
+      "geminiHint": "Google Gemini 프리셋입니다. Google AI Studio(aistudio.google.com)에서 카드 없이 무료 API 키를 만들 수 있지만, 무료 등급에는 할당량 제한이 있고 Google이 제품 개선에 무료 등급 콘텐츠를 사용할 수 있습니다. 기본 모델 gemini-3.5-flash-lite의 무료 할당량이 가장 넉넉합니다.",
       "baseUrl": "기본 URL",
       "baseUrlHint": "OpenAI 호환 API의 기본 URL입니다. 예: https://api.groq.com/openai/v1. /chat/completions 경로는 직접 입력하지 않는 경우 자동으로 추가됩니다.",
       "missingBaseUrl": "OpenAI 호환 API의 기본 URL을 입력하세요.",
