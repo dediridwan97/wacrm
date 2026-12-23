@@ -2251,6 +2251,8 @@
       "removeSuccess": "AI 설정이 제거되었습니다.",
       "removeFailed": "제거하지 못했습니다.",
       "providerOpenAiCompatible": "OpenAI 호환 API",
+      "providerMetaMuse": "Meta Muse",
+      "metaMuseHint": "Meta Model API 프리셋(https://api.meta.ai/v1)입니다. dev.meta.ai의 API keys에서 API 키를 만드세요. 기본 모델 muse-spark-1.3은 더 빠르고 저렴하며, muse-wonder-1.0은 가장 강력한 모델입니다.",
       "baseUrl": "기본 URL",
       "baseUrlHint": "OpenAI 호환 API의 기본 URL입니다. 예: https://api.groq.com/openai/v1. /chat/completions 경로는 직접 입력하지 않는 경우 자동으로 추가됩니다.",
       "missingBaseUrl": "OpenAI 호환 API의 기본 URL을 입력하세요.",

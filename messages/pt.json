@@ -2251,6 +2251,8 @@
       "removeSuccess": "Configuração de IA removida.",
       "removeFailed": "Falha ao remover.",
       "providerOpenAiCompatible": "API compatível com OpenAI",
+      "providerMetaMuse": "Meta Muse",
+      "metaMuseHint": "Predefinição da Meta Model API (https://api.meta.ai/v1). Crie uma chave de API em dev.meta.ai, em API keys. O modelo padrão muse-spark-1.3 é mais rápido e barato; o muse-wonder-1.0 é o mais capaz.",
       "baseUrl": "URL base",
       "baseUrlHint": "URL base da API compatível com OpenAI, por exemplo https://api.groq.com/openai/v1. O caminho /chat/completions é adicionado automaticamente, a menos que você informe esse caminho.",
       "missingBaseUrl": "Informe a URL base da API compatível com OpenAI.",
