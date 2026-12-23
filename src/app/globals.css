@@ -76,7 +76,7 @@
  * --sidebar-ring) live in the ACCENT blocks. They set disjoint
  * variables, so cascade order between them doesn't matter.
  *
- * `:root` carries the dark-mode + violet defaults so a visitor
+ * `:root` carries the dark-mode + Almaz defaults so a visitor
  * renders correctly before JS runs; the boot script in
  * layout.tsx replays the saved mode + accent before first paint.
  *
@@ -92,32 +92,32 @@
 
 :root,
 html[data-mode="dark"] {
-  --background: oklch(0.13 0.01 260);
-  --foreground: oklch(0.985 0 0);
-  --card: oklch(0.18 0.01 260);
-  --card-2: oklch(0.205 0.01 260);
-  --card-foreground: oklch(0.985 0 0);
-  --popover: oklch(0.18 0.01 260);
-  --popover-foreground: oklch(0.985 0 0);
-  --secondary: oklch(0.22 0.01 260);
-  --secondary-foreground: oklch(0.985 0 0);
-  --muted: oklch(0.22 0.01 260);
-  --muted-foreground: oklch(0.65 0.01 260);
-  --accent: oklch(0.22 0.01 260);
-  --accent-foreground: oklch(0.985 0 0);
+  --background: oklch(0.145 0.032 276);
+  --foreground: oklch(0.985 0.004 85);
+  --card: oklch(0.19 0.038 276);
+  --card-2: oklch(0.215 0.04 276);
+  --card-foreground: oklch(0.985 0.004 85);
+  --popover: oklch(0.19 0.038 276);
+  --popover-foreground: oklch(0.985 0.004 85);
+  --secondary: oklch(0.24 0.042 276);
+  --secondary-foreground: oklch(0.985 0.004 85);
+  --muted: oklch(0.24 0.042 276);
+  --muted-foreground: oklch(0.72 0.025 276);
+  --accent: oklch(0.26 0.045 276);
+  --accent-foreground: oklch(0.985 0.004 85);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.28 0.01 260);
-  --input: oklch(0.28 0.01 260);
-  --chart-2: oklch(0.556 0 0);
-  --chart-3: oklch(0.439 0 0);
-  --chart-4: oklch(0.371 0 0);
-  --chart-5: oklch(0.269 0 0);
+  --border: oklch(0.31 0.05 276);
+  --input: oklch(0.31 0.05 276);
+  --chart-2: oklch(0.62 0.12 276);
+  --chart-3: oklch(0.5 0.08 276);
+  --chart-4: oklch(0.42 0.06 276);
+  --chart-5: oklch(0.34 0.05 276);
   --radius: 0.625rem;
-  --sidebar: oklch(0.16 0.01 260);
-  --sidebar-foreground: oklch(0.985 0 0);
-  --sidebar-accent: oklch(0.22 0.01 260);
-  --sidebar-accent-foreground: oklch(0.985 0 0);
-  --sidebar-border: oklch(0.28 0.01 260);
+  --sidebar: oklch(0.165 0.055 276);
+  --sidebar-foreground: oklch(0.985 0.004 85);
+  --sidebar-accent: oklch(0.26 0.06 276);
+  --sidebar-accent-foreground: oklch(0.985 0.004 85);
+  --sidebar-border: oklch(0.31 0.055 276);
   --status-good: #0ca30c;
   --status-warning: #fab219;
   --status-serious: #ec835a;
@@ -125,32 +125,32 @@ html[data-mode="dark"] {
 }
 
 html[data-mode="light"] {
-  --background: oklch(0.99 0.002 260);
-  --foreground: oklch(0.21 0.01 260);
+  --background: oklch(0.99 0.004 85);
+  --foreground: oklch(0.23 0.045 276);
   --card: oklch(1 0 0);
-  --card-2: oklch(0.985 0.002 260);
-  --card-foreground: oklch(0.21 0.01 260);
+  --card-2: oklch(0.982 0.008 85);
+  --card-foreground: oklch(0.23 0.045 276);
   --popover: oklch(1 0 0);
-  --popover-foreground: oklch(0.21 0.01 260);
-  --secondary: oklch(0.967 0.003 260);
-  --secondary-foreground: oklch(0.25 0.01 260);
-  --muted: oklch(0.967 0.003 260);
-  --muted-foreground: oklch(0.52 0.015 260);
-  --accent: oklch(0.96 0.004 260);
-  --accent-foreground: oklch(0.25 0.01 260);
+  --popover-foreground: oklch(0.23 0.045 276);
+  --secondary: oklch(0.965 0.012 85);
+  --secondary-foreground: oklch(0.28 0.05 276);
+  --muted: oklch(0.965 0.012 85);
+  --muted-foreground: oklch(0.5 0.035 276);
+  --accent: oklch(0.955 0.02 85);
+  --accent-foreground: oklch(0.28 0.05 276);
   --destructive: oklch(0.577 0.245 27.325);
-  --border: oklch(0.922 0.004 260);
-  --input: oklch(0.922 0.004 260);
-  --chart-2: oklch(0.6 0.1 260);
-  --chart-3: oklch(0.7 0.06 260);
-  --chart-4: oklch(0.8 0.04 260);
-  --chart-5: oklch(0.87 0.03 260);
+  --border: oklch(0.915 0.018 85);
+  --input: oklch(0.915 0.018 85);
+  --chart-2: oklch(0.55 0.14 276);
+  --chart-3: oklch(0.68 0.09 276);
+  --chart-4: oklch(0.8 0.05 85);
+  --chart-5: oklch(0.88 0.04 85);
   --radius: 0.625rem;
-  --sidebar: oklch(0.985 0.002 260);
-  --sidebar-foreground: oklch(0.21 0.01 260);
-  --sidebar-accent: oklch(0.96 0.004 260);
-  --sidebar-accent-foreground: oklch(0.25 0.01 260);
-  --sidebar-border: oklch(0.922 0.004 260);
+  --sidebar: oklch(0.975 0.014 85);
+  --sidebar-foreground: oklch(0.23 0.045 276);
+  --sidebar-accent: oklch(0.945 0.028 85);
+  --sidebar-accent-foreground: oklch(0.28 0.05 276);
+  --sidebar-border: oklch(0.915 0.018 85);
   --status-good: #0b7f0b;
   --status-warning: #946100;
   --status-serious: #c2532a;
@@ -159,7 +159,34 @@ html[data-mode="light"] {
 
 /* ---- ACCENT: primary color ---- */
 
+/* Almaz Tour brand accent — navy #171568 + gold #CB952B from the logo.
+ * Primary is lifted from the logo navy so it stays readable as text on
+ * dark surfaces; gold carries focus rings, charts, and sidebar marks. */
 :root,
+html[data-theme="almaz"] {
+  --primary: oklch(0.42 0.155 276);
+  --primary-foreground: oklch(0.99 0.004 85);
+  --primary-hover: oklch(0.49 0.16 276);
+  --primary-soft: oklch(0.7 0.13 78 / 0.16);
+  --primary-soft-2: oklch(0.7 0.13 78 / 0.26);
+  --ring: oklch(0.7 0.13 78);
+  --chart-1: oklch(0.7 0.13 78);
+  --chart-2: oklch(0.55 0.14 276);
+  --sidebar-primary: oklch(0.7 0.13 78);
+  --sidebar-primary-foreground: oklch(0.24 0.08 276);
+  --sidebar-ring: oklch(0.7 0.13 78);
+}
+
+
+/* Dark mode lifts the Almaz navy so primary text/buttons stay readable
+ * on the deep-navy surfaces; gold accents are unchanged. */
+:root:not([data-mode="light"]),
+html[data-mode="dark"][data-theme="almaz"] {
+  --primary: oklch(0.64 0.135 276);
+  --primary-foreground: oklch(0.2 0.07 276);
+  --primary-hover: oklch(0.7 0.13 276);
+}
+
 html[data-theme="violet"] {
   --primary: oklch(0.526 0.247 293);
   --primary-foreground: oklch(0.985 0 0);
