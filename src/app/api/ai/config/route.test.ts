@@ -168,6 +168,27 @@ describe('POST /api/ai/config stored key reuse', () => {
     expect(h.updates[0]).toMatchObject({ provider: 'meta_muse', base_url: null })
   })
 
+  it('accepts gemini without a base_url and stores base_url null', async () => {
+    const res = await post({
+      provider: 'gemini',
+      model: 'gemini-3.5-flash-lite',
+      base_url: 'https://8.8.8.8/v1',
+      api_key: 'gemini-key',
+    })
+    expect(res.status).toBe(200)
+    expect(h.validateCalls).toEqual([
+      { provider: 'gemini', apiKey: 'gemini-key', baseUrl: null },
+    ])
+    expect(h.updates[0]).toMatchObject({ provider: 'gemini', base_url: null })
+  })
+
+  it('refuses to reuse another provider stored key for gemini', async () => {
+    const res = await post({ provider: 'gemini', model: 'gemini-3.5-flash-lite' })
+    expect(res.status).toBe(400)
+    expect(h.validateCalls).toHaveLength(0)
+    expect(h.updates).toHaveLength(0)
+  })
+
   it('refuses to reuse another provider stored key for meta_muse', async () => {
     const res = await post({ provider: 'meta_muse', model: 'muse-spark-1.3' })
     expect(res.status).toBe(400)
