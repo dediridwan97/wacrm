@@ -142,21 +142,48 @@ export async function retrieveKnowledge(
   }
 
   // Lexical top-up (also the sole path when there's no embeddings key).
+  // The FTS RPC uses plainto_tsquery, which ANDs every word — a natural
+  // question ("paket Februari paling murah berapa?") then matches
+  // nothing because greeting/question words are absent from the chunks.
+  // Fall back to per-keyword FTS queries, most distinctive words first,
+  // merging hits until k excerpts are collected.
   if (picked.size < k) {
-    try {
-      const { data, error } = await db.rpc('match_ai_knowledge_fts', {
-        p_account_id: accountId,
-        p_query: query,
-        p_match_count: k,
-      })
-      if (!error && Array.isArray(data)) {
-        for (const row of data as MatchRow[]) {
-          if (picked.size >= k) break
-          if (!picked.has(row.id)) picked.set(row.id, formatKnowledgeExcerpt(row))
+    const stopwords = new Set([
+      'yang', 'dan', 'atau', 'untuk', 'dengan', 'dari', 'pada', 'berapa',
+      'apakah', 'apa', 'kapan', 'dimana', 'bagaimana', 'saya', 'kami',
+      'anda', 'ini', 'itu', 'ada', 'tidak', 'bisa', 'mau', 'ingin',
+      'tolong', 'mohon', 'assalamualaikum', 'waalaikumsalam', 'halo',
+      'hai', 'kak', 'pak', 'bu', 'bapak', 'ibu', 'the', 'and', 'for',
+      'what', 'when', 'where', 'how', 'much', 'many', 'please',
+    ])
+    const keywords = Array.from(
+      new Set(
+        query
+          .toLowerCase()
+          .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
+          .split(/\s+/)
+          .filter((w) => w.length >= 4 && !stopwords.has(w)),
+      ),
+    ).sort((a, b) => b.length - a.length)
+    const queries = [query, ...keywords.slice(0, 6)]
+    for (const q of queries) {
+      if (picked.size >= k) break
+      try {
+        const { data, error } = await db.rpc('match_ai_knowledge_fts', {
+          p_account_id: accountId,
+          p_query: q,
+          p_match_count: k,
+        })
+        if (!error && Array.isArray(data)) {
+          for (const row of data as MatchRow[]) {
+            if (picked.size >= k) break
+            if (!picked.has(row.id)) picked.set(row.id, formatKnowledgeExcerpt(row))
+          }
         }
+      } catch (err) {
+        console.error('[ai knowledge] lexical retrieval failed:', err)
+        break
       }
-    } catch (err) {
-      console.error('[ai knowledge] lexical retrieval failed:', err)
     }
   }
 
