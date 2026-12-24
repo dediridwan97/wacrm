@@ -11,6 +11,7 @@ import { buildLeadAnalysisPrompt, parseLeadIntelligence, routePersona, type AiPe
 import { applyLeadIntelligence } from './lead-actions'
 import type { AiConfig, ChatMessage } from './types'
 import {
+  engineSendMedia,
   engineSendText,
   loadAccountMetaCredentials,
 } from '@/lib/flows/meta-send'
@@ -280,14 +281,34 @@ export async function dispatchInboundToAiReply(
     }
     if (claimed !== true) return
 
+    const mediaMatch = text.match(/\[\[KIRIM:(feb21|feb25|feb27|feb28sh|feb28light|mar11|mar14)\]\]/)
+    const cleanText = text.replace(/\[\[KIRIM:[a-z0-9]+\]\]/g, '').trim()
     await engineSendText({
       accountId,
       userId: configOwnerUserId,
       conversationId,
       contactId,
-      text,
+      text: cleanText,
       aiGenerated: true,
     })
+    if (mediaMatch) {
+      const code = mediaMatch[1]
+      const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://wacrm-alpha-bice.vercel.app'
+      const labels: Record<string, string> = {
+        feb21: '21 Februari 2027 Itikaf Smart Direct', feb25: '25 Februari 2027 Itikaf 21 Hari',
+        feb27: '27 Februari 2027 Super Hemat Itikaf', feb28sh: '28 Februari 2027 Super Hemat Itikaf',
+        feb28light: '28 Februari 2027 Light Itikaf', mar11: '11 Maret 2027 Super Hemat Syawal',
+        mar14: '14 Maret 2027 Liburan Syawal',
+      }
+      try {
+        await engineSendMedia({ accountId, userId: configOwnerUserId, conversationId, contactId, kind: 'image', link: `${base}/paket/${code}.jpg`, caption: `Flyer paket ${labels[code]} ya kak.` })
+        if (code !== 'mar14') {
+          await engineSendMedia({ accountId, userId: configOwnerUserId, conversationId, contactId, kind: 'document', link: `${base}/paket/${code}.pdf`, filename: `Itinerary ${labels[code]}.pdf`, caption: `Ini itinerary lengkapnya ya kak.` })
+        }
+      } catch (mediaErr) {
+        console.error('[ai auto-reply] media send failed:', mediaErr)
+      }
+    }
     await analyzeLeadBestEffort(db, {
       accountId, conversationId, contactId, configOwnerUserId, config,
       messages: [...messages, { role: 'assistant', content: text }],

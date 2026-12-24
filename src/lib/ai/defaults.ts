@@ -101,6 +101,10 @@ export function buildSystemPrompt(args: {
     )
   }
 
+  if (mode === 'auto_reply') {
+    parts.push('Package media: when the customer asks for a flyer, brochure, itinerary, PDF, photo, or details of a specific package, or shows clear interest in one specific package, end your reply with exactly one marker line [[KIRIM:<code>]] and mention in your text that you are sending the flyer and itinerary. Codes: feb21 (21 Feb Itikaf Smart Direct), feb25 (25 Feb Itikaf 21 hari), feb27 (27 Feb Super Hemat Bus 2), feb28sh (28 Feb Super Hemat), feb28light (28 Feb Light), mar11 (11 Mar Super Hemat Syawal), mar14 (14 Mar Liburan Syawal, flyer only). Never invent a code, never send the marker for general questions, and never write the marker in the middle of the text.')
+  }
+
   if (userPrompt && userPrompt.trim()) {
     parts.push(`Business context and instructions:\n${userPrompt.trim()}`)
   }
