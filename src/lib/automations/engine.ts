@@ -28,6 +28,7 @@ import { isBlockedDestinationError, pinnedFetch } from '@/lib/webhooks/pinned-fe
 import { getT } from '@/lib/i18n/translate'
 import { isWithinTimeWindow } from './time-of-day'
 import { keywordTriggerMatches, matchesWholeWord } from './keyword-match'
+import { pickRoundRobinAgent } from './round-robin'
 
 export { matchesWholeWord }
 
@@ -908,22 +909,41 @@ async function runStep(step: AutomationStep, args: ExecuteArgs): Promise<string>
       if (!args.contactId) throw new Error(tErr('needsContact', { step: 'assign_conversation' }))
       let agentId = cfg.agent_id
       if (cfg.mode === 'round_robin') {
-        // Pick any member of the account. The existing implementation
-        // only ever returned the automation's author; preserving that
-        // shape until a real round-robin algorithm replaces it.
-        const { data: profiles } = await db
-          .from('profiles')
-          .select('user_id')
-          .eq('account_id', args.automation.account_id)
-          .limit(1)
-        agentId = profiles?.[0]?.user_id
+        // Least-loaded present member: online/away first, fewest open
+        // assigned conversations; falls back to all members.
+        const accountId = args.automation.account_id
+        const [{ data: profiles }, { data: presence }, { data: openConvs }] =
+          await Promise.all([
+            db.from('profiles').select('user_id').eq('account_id', accountId),
+            db.from('member_presence').select('user_id, status, last_seen_at').eq('account_id', accountId),
+            db.from('conversations').select('assigned_agent_id')
+              .eq('account_id', accountId)
+              .in('status', ['open', 'pending'])
+              .not('assigned_agent_id', 'is', null)
+              .limit(5000),
+          ])
+        const presenceByUser = new Map((presence ?? []).map((p) => [p.user_id, p]))
+        const load = new Map<string, number>()
+        for (const c of openConvs ?? []) {
+          if (c.assigned_agent_id) load.set(c.assigned_agent_id, (load.get(c.assigned_agent_id) ?? 0) + 1)
+        }
+        agentId = pickRoundRobinAgent((profiles ?? []).map((p) => ({
+          user_id: p.user_id,
+          presence: presenceByUser.get(p.user_id) ?? null,
+          openCount: load.get(p.user_id) ?? 0,
+        })))
       }
       if (!agentId) return 'no agent resolved'
-      await db
+      // Target the triggering conversation when known; contact-wide
+      // update would reassign the contact's other conversations too.
+      let query = db
         .from('conversations')
         .update({ assigned_agent_id: agentId })
         .eq('account_id', args.automation.account_id)
-        .eq('contact_id', args.contactId)
+      query = args.context.conversation_id
+        ? query.eq('id', args.context.conversation_id)
+        : query.eq('contact_id', args.contactId)
+      await query
       return `assigned to ${agentId}`
     }
 
