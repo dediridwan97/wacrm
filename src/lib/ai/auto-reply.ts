@@ -6,6 +6,7 @@ import { generateReply } from './generate'
 import { buildSystemPrompt } from './defaults'
 import { absoluteMediaUrl, DEFAULT_CATALOG } from './catalog'
 import { buildHandoffSummary } from './handoff'
+import { notifyAiAlert } from './notify'
 import { logAiUsage } from './usage'
 import { latestUserMessage } from './query'
 import { buildLeadAnalysisPrompt, parseLeadIntelligence, routePersona, type AiPersona } from './lead-intelligence'
@@ -233,6 +234,12 @@ export async function dispatchInboundToAiReply(
           .eq('id', conversationId)
           .is('assigned_agent_id', null)
       }
+      await notifyAiAlert(db, {
+        accountId, conversationId, contactId, type: 'ai_handoff',
+        title: 'AI handoff: perlu diambil alih',
+        body: summary.slice(0, 300),
+        recipientUserId: config.handoffAgentId,
+      })
       // Send the empathetic reply the model wrote before the sentinel,
       // so the customer is never met with silence on handoff.
       if (text) {
@@ -359,6 +366,13 @@ async function handleOutsideOperatingHours(
         .eq('id', args.conversationId)
         .is('assigned_agent_id', null)
     }
+    await notifyAiAlert(db, {
+      accountId: args.accountId, conversationId: args.conversationId,
+      contactId: args.contactId, type: 'ai_handoff',
+      title: 'Pesan di luar jam operasional',
+      body: 'Jamaah menulis di luar jam layanan dan diteruskan ke manusia.',
+      recipientUserId: args.config.handoffAgentId,
+    })
     return
   }
   const text = args.config.outsideHoursMessage?.trim()

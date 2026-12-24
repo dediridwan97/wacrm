@@ -1,5 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js'
 import { leadTagName, type LeadIntelligence } from './lead-intelligence'
+import { notifyAiAlert } from './notify'
+import { addContactTagAndDispatch } from '@/lib/contacts/tag-events'
 
 export function shouldCreateDeal(intel: LeadIntelligence, threshold: number): boolean {
   return intel.persona === 'sales' && intel.leadScore >= threshold
@@ -30,6 +32,9 @@ export async function applyLeadIntelligence(
   },
 ): Promise<void> {
   const { accountId, conversationId, contactId, ownerUserId, intel } = args
+  const { data: prev } = await db.from('conversations')
+    .select('ai_lead_score').eq('id', conversationId).eq('account_id', accountId).maybeSingle()
+  const prevScore = prev?.ai_lead_score ?? 0
   await db.from('conversations').update({
     ai_persona: intel.persona,
     ai_intent: intel.intent,
@@ -59,14 +64,22 @@ export async function applyLeadIntelligence(
     }
   }
   if (wantedId) {
-    await db.from('contact_tags')
-      .upsert({ contact_id: contactId, tag_id: wantedId }, { onConflict: 'contact_id,tag_id', ignoreDuplicates: true })
+    await addContactTagAndDispatch({ db, accountId, contactId, tagId: wantedId })
     const staleIds = LEAD_TAGS.filter((n) => n !== wanted)
       .map((n) => byName.get(n)).filter(Boolean) as string[]
     if (staleIds.length) {
       await db.from('contact_tags').delete()
         .eq('contact_id', contactId).in('tag_id', staleIds)
     }
+  }
+
+  // --- Lead hot alert: crossing the threshold upward -------------------
+  if (prevScore < args.dealThreshold && intel.leadScore >= args.dealThreshold) {
+    await notifyAiAlert(db, {
+      accountId, conversationId, contactId, type: 'lead_hot',
+      title: `Lead panas (skor ${intel.leadScore})`,
+      body: (intel.summary || intel.nextAction || 'Prospek menunjukkan minat kuat.').slice(0, 300),
+    })
   }
 
   // --- Deal -------------------------------------------------------------
