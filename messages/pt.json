@@ -44,10 +44,7 @@
     "menuSignOut": "Sair",
     "chatbot": "Classic Chatbot",
     "webhookLogs": "Webhook history",
-    "templates": "Modelos",
-    "openwa": "OpenWA",
-    "openwaHint": "Abrir o painel do OpenWA em uma nova guia",
-    "openwaSetupHint": "Defina primeiro a URL base do OpenWA nas Configurações do WhatsApp"
+    "templates": "Modelos"
   },
   "Header": {
     "dashboard": "Painel",
@@ -1336,6 +1333,7 @@
       },
       "trigger": "Gatilho",
       "triggerType": "Tipo de gatilho",
+      "triggerUnavailable": "ainda não disponível",
       "keywords": "Palavras-chave",
       "keywordsHint": "Lista separada por vírgulas (ex.: olá, ajuda, comprar)",
       "replyIds": "IDs de resposta",

@@ -44,10 +44,7 @@
     "menuSignOut": "로그아웃",
     "chatbot": "Classic Chatbot",
     "webhookLogs": "Webhook history",
-    "templates": "템플릿",
-    "openwa": "OpenWA",
-    "openwaHint": "새 탭에서 OpenWA 대시보드 열기",
-    "openwaSetupHint": "먼저 WhatsApp 설정에서 OpenWA 기본 URL을 입력하세요"
+    "templates": "템플릿"
   },
   "Header": {
     "dashboard": "대시보드",
@@ -1336,6 +1333,7 @@
       },
       "trigger": "트리거",
       "triggerType": "트리거 유형",
+      "triggerUnavailable": "아직 사용할 수 없음",
       "keywords": "키워드",
       "keywordsHint": "쉼표로 구분된 목록 (예: hello, help, buy)",
       "replyIds": "응답 ID",

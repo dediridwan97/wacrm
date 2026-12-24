@@ -44,10 +44,7 @@
     "menuSignOut": "Cerrar sesión",
     "chatbot": "Classic Chatbot",
     "webhookLogs": "Webhook history",
-    "templates": "Plantillas",
-    "openwa": "OpenWA",
-    "openwaHint": "Abrir el panel de OpenWA en una pestaña nueva",
-    "openwaSetupHint": "Configura primero la URL base de OpenWA en Ajustes de WhatsApp"
+    "templates": "Plantillas"
   },
   "Header": {
     "dashboard": "Panel",
@@ -1336,6 +1333,7 @@
       },
       "trigger": "Disparador",
       "triggerType": "Tipo de disparador",
+      "triggerUnavailable": "aún no disponible",
       "keywords": "Palabras clave",
       "keywordsHint": "Lista separada por comas (p. ej. hola, ayuda, comprar)",
       "replyIds": "IDs de respuesta",

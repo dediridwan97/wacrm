@@ -1333,6 +1333,7 @@
       },
       "trigger": "Pemicu",
       "triggerType": "Jenis pemicu",
+      "triggerUnavailable": "belum tersedia",
       "keywords": "Kata kunci",
       "keywordsHint": "Daftar dipisahkan koma (mis. halo, bantuan, beli)",
       "replyIds": "ID Balasan",
