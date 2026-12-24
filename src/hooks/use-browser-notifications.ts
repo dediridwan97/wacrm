@@ -4,7 +4,7 @@ import { useEffect, useRef, useSyncExternalStore } from "react";
 import { useRouter } from "next/navigation";
 import { useTranslations } from "next-intl";
 import { createClient } from "@/lib/supabase/client";
-import type { Message } from "@/types";
+import type { Message, Notification as AppNotification } from "@/types";
 import {
   DEFAULT_NOTIFICATION_LABELS,
   buildNotificationContent,
@@ -143,9 +143,39 @@ export function useBrowserNotifications(): void {
       )
       .subscribe();
 
+    // AI alerts (handoff / lead hot) arrive as notifications rows;
+    // RLS scopes them to this user. Surface as desktop notifications.
+    const alertChannel = supabase
+      .channel("browser-ai-alerts")
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "notifications" },
+        (payload) => {
+          if (getNotificationPermission() !== "granted") return;
+          const n = payload.new as AppNotification;
+          if (n.type !== "ai_handoff" && n.type !== "lead_hot") return;
+          try {
+            const notification = new Notification(n.title, {
+              body: n.body,
+              tag: `ai-alert-${n.conversation_id ?? n.id}`,
+              icon: "/icon",
+            });
+            notification.onclick = () => {
+              window.focus();
+              if (n.conversation_id) router.push(conversationHref(n.conversation_id));
+              notification.close();
+            };
+          } catch (err) {
+            console.error("[useBrowserNotifications] alert failed:", err);
+          }
+        },
+      )
+      .subscribe();
+
     return () => {
       cancelled = true;
       supabase.removeChannel(channel);
+      supabase.removeChannel(alertChannel);
     };
   }, [enabled, router]);
 }
