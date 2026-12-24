@@ -23,7 +23,7 @@ import {
   isWithinOperatingHours,
   outsideHoursMode,
 } from './operating-hours'
-import { keywordTriggerMatches } from '@/lib/automations/keyword-match'
+import { keywordOnCooldown, keywordTriggerMatches } from '@/lib/automations/keyword-match'
 import type { KeywordMatchTriggerConfig } from '@/types'
 
 interface DispatchArgs {
@@ -103,14 +103,16 @@ export async function dispatchInboundToAiReply(
     // fires). A keyword trigger that does not match no longer blocks
     // the AI for every other message. Without the inbound text we
     // cannot tell, so we keep the old safe stand-down.
-    const deterministicWins = (autoResponders ?? []).some((row) => {
-      if (row.trigger_type === 'new_message_received') return true
-      if (inboundText == null) return true
-      return keywordTriggerMatches(
-        row.trigger_config as KeywordMatchTriggerConfig,
-        inboundText,
-      )
-    })
+    let deterministicWins = false
+    for (const row of autoResponders ?? []) {
+      if (row.trigger_type === 'new_message_received') { deterministicWins = true; break }
+      if (inboundText == null) { deterministicWins = true; break }
+      if (!keywordTriggerMatches(row.trigger_config as KeywordMatchTriggerConfig, inboundText)) continue
+      // Keyword on its 6h cooldown will not fire, so the AI answers instead of silence.
+      if (await keywordOnCooldown(row.id, contactId, now)) continue
+      deterministicWins = true
+      break
+    }
     if (deterministicWins) return
 
     const { data: conv, error: convErr } = await db
