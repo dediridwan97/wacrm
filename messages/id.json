@@ -44,10 +44,7 @@
     "menuSignOut": "Keluar",
     "chatbot": "Chatbot Klasik",
     "webhookLogs": "Riwayat Webhook",
-    "templates": "Template",
-    "openwa": "OpenWA",
-    "openwaHint": "Buka dashboard OpenWA di tab baru",
-    "openwaSetupHint": "Isi Base URL OpenWA di Pengaturan WhatsApp dulu"
+    "templates": "Template"
   },
   "Header": {
     "dashboard": "Dasbor",
@@ -2351,7 +2348,7 @@
       "autoReply": "Balas otomatis pesan masuk",
       "autoReplyDesc": "Bot menjawab pesan masuk baru secara otomatis (hanya bila tidak ada alur yang menanganinya dan tidak ada agen yang ditugaskan). Menyerahkan kepada manusia bila tidak dapat membantu.",
       "maxAutoReplies": "Maks. balasan otomatis per percakapan",
-      "maxAutoRepliesDesc": "Setelah sejumlah balasan bot ini dalam satu utas, bot akan diam.",
+      "maxAutoRepliesDesc": "Setelah sejumlah balasan bot ini dalam satu utas, bot akan diam. Isi 0 untuk tanpa batas (AI menangani penuh).",
       "handoffTo": "Serahkan kepada",
       "handoffToDesc": "Bila bot tidak dapat membantu — atau mencapai batas balasan — bot berhenti sejenak dan mengarahkan obrolan ke sini, dengan catatan singkat tentang apa yang terjadi.",
       "handoffQueue": "Antrean belum ditugaskan (agen mana pun dapat mengambilnya)",

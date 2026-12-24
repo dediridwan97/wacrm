@@ -44,10 +44,7 @@
     "menuSignOut": "Sign out",
     "chatbot": "Classic Chatbot",
     "webhookLogs": "Webhook history",
-    "templates": "Templates",
-    "openwa": "OpenWA",
-    "openwaHint": "Open the OpenWA dashboard in a new tab",
-    "openwaSetupHint": "Set the OpenWA Base URL in WhatsApp Settings first"
+    "templates": "Templates"
   },
   "Header": {
     "dashboard": "Dashboard",
@@ -2351,7 +2348,7 @@
       "autoReply": "Auto-reply to inbound messages",
       "autoReplyDesc": "The bot answers new inbound messages automatically (only when no flow handles them and no agent is assigned). Hands off to a human when it can’t help.",
       "maxAutoReplies": "Max auto-replies per conversation",
-      "maxAutoRepliesDesc": "After this many bot replies in one thread, the bot goes quiet.",
+      "maxAutoRepliesDesc": "After this many bot replies in one thread, the bot goes quiet. Set 0 for unlimited.",
       "handoffTo": "Hand off to",
       "handoffToDesc": "When the bot can’t help — or hits the reply cap — it pauses and routes the chat here, with a short note on what happened.",
       "handoffQueue": "Unassigned queue (any agent can pick it up)",
