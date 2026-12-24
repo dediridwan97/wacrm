@@ -120,7 +120,7 @@ export async function dispatchInboundToAiReply(
     if (conv.ai_autoreply_disabled) return // handed off / turned off here
     // Cheap early-out; the authoritative cap check is the atomic claim
     // below (this read can race a concurrent inbound).
-    if (conv.ai_reply_count >= config.autoReplyMaxPerConversation) return
+    if (config.autoReplyMaxPerConversation > 0 && conv.ai_reply_count >= config.autoReplyMaxPerConversation) return // 0 = unlimited
 
     // Operating-hours gate: outside service hours the AI does not
     // answer. What happens instead is the account's choice — a
