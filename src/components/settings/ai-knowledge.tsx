@@ -16,6 +16,7 @@ import {
 } from '@/components/ui/card';
 import { useTranslations } from 'next-intl';
 import { parseKnowledgeImport, KNOWLEDGE_CATEGORIES } from '@/lib/ai/knowledge-import';
+import { AiCatalogSection } from './ai-catalog';
 
 interface DocSummary {
   id: string; title: string; updated_at: string;
@@ -392,6 +393,7 @@ export function AiKnowledgeCard({
             )}
           </>
         )}
+        <AiCatalogSection accountId={accountId} canEdit={canEdit} />
       </CardContent>
     </Card>
   );
