@@ -608,12 +608,12 @@ export function AiConfig() {
               <Input
                 id="ai-max"
                 type="number"
-                min={1}
-                max={20}
+                min={0}
+                max={999}
                 value={maxPerConversation}
                 onChange={(e) =>
                   setMaxPerConversation(
-                    Math.min(20, Math.max(1, Number(e.target.value) || 1)),
+                    Math.min(999, Math.max(0, Number(e.target.value) || 0)),
                   )
                 }
                 disabled={disabled || !autoReplyEnabled}
