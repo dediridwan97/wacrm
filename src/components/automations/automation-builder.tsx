@@ -152,15 +152,15 @@ const ADDABLE_STEPS: AutomationStepType[] = [
   "close_conversation",
 ]
 
-const TRIGGER_OPTIONS: { value: AutomationTriggerType }[] = [
+const TRIGGER_OPTIONS: { value: AutomationTriggerType; unavailable?: boolean }[] = [
   { value: "new_message_received" },
   { value: "first_inbound_message" },
   { value: "keyword_match" },
   { value: "interactive_reply" },
   { value: "new_contact_created" },
-  { value: "conversation_assigned" },
+  { value: "conversation_assigned", unavailable: true },
   { value: "tag_added" },
-  { value: "time_based" },
+  { value: "time_based", unavailable: true },
 ]
 
 function cid(): string {
@@ -860,8 +860,13 @@ function TriggerCard({
                 className="w-full rounded-md border border-border bg-muted px-2 py-1.5 text-sm text-foreground focus:border-primary focus:outline-none"
               >
                 {TRIGGER_OPTIONS.map((o) => (
-                  <option key={o.value} value={o.value}>
+                  <option
+                    key={o.value}
+                    value={o.value}
+                    disabled={o.unavailable && type !== o.value}
+                  >
                     {t(`triggers.${o.value}.label`)}
+                    {o.unavailable ? ` (${t("triggerUnavailable")})` : ""}
                   </option>
                 ))}
               </select>
