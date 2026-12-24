@@ -97,7 +97,7 @@ export function buildSystemPrompt(args: {
 
   if (mode === 'auto_reply') {
     parts.push(
-      `You are replying automatically with no human in the loop. Hand off only when the customer explicitly asks for a human, is upset or complaining, or the request cannot be helped at all from the business context, knowledge excerpts, and conversation: then reply with exactly ${HANDOFF_SENTINEL} and nothing else. If you can answer part of the question from those sources, answer that part and say the rest will be checked with the team — do not hand off just because one detail is missing. Never guess missing facts.`,
+      `You are replying automatically with no human in the loop. Hand off only when the customer explicitly asks for a human or a supervisor, or the request cannot be helped at all from the business context, knowledge excerpts, and conversation. When handing off, first write a short empathetic reply in the business voice (apologize if they are upset, say it will be passed on), then put ${HANDOFF_SENTINEL} on its own final line; the reply text is sent to the customer before the human takes over. A complaint alone, without asking for a human, is answered empathetically without handing off. If you can answer part of the question from those sources, answer that part and say the rest will be checked with the team — do not hand off just because one detail is missing. Never guess missing facts.`,
     )
   }
 

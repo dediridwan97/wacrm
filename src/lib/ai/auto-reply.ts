@@ -231,6 +231,22 @@ export async function dispatchInboundToAiReply(
           .eq('id', conversationId)
           .is('assigned_agent_id', null)
       }
+      // Send the empathetic reply the model wrote before the sentinel,
+      // so the customer is never met with silence on handoff.
+      if (text) {
+        try {
+          await engineSendText({
+            accountId,
+            userId: configOwnerUserId,
+            conversationId,
+            contactId,
+            text,
+            aiGenerated: true,
+          })
+        } catch (sendErr) {
+          console.error('[ai auto-reply] handoff reply send failed:', sendErr)
+        }
+      }
       await analyzeLeadBestEffort(db, { accountId, conversationId, contactId, configOwnerUserId, config, messages, persona, handedOff: true })
       return
     }
