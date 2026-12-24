@@ -44,7 +44,8 @@
     "menuSignOut": "Sign out",
     "chatbot": "Classic Chatbot",
     "webhookLogs": "Webhook history",
-    "templates": "Templates"
+    "templates": "Templates",
+    "devices": "Devices"
   },
   "Header": {
     "dashboard": "Dashboard",

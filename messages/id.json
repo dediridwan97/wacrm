@@ -44,7 +44,8 @@
     "menuSignOut": "Keluar",
     "chatbot": "Chatbot Klasik",
     "webhookLogs": "Riwayat Webhook",
-    "templates": "Template"
+    "templates": "Template",
+    "devices": "Perangkat"
   },
   "Header": {
     "dashboard": "Dasbor",

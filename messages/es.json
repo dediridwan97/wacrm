@@ -44,7 +44,8 @@
     "menuSignOut": "Cerrar sesión",
     "chatbot": "Classic Chatbot",
     "webhookLogs": "Webhook history",
-    "templates": "Plantillas"
+    "templates": "Plantillas",
+    "devices": "Dispositivos"
   },
   "Header": {
     "dashboard": "Panel",

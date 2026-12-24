@@ -44,7 +44,8 @@
     "menuSignOut": "로그아웃",
     "chatbot": "Classic Chatbot",
     "webhookLogs": "Webhook history",
-    "templates": "템플릿"
+    "templates": "템플릿",
+    "devices": "기기"
   },
   "Header": {
     "dashboard": "대시보드",

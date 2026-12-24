@@ -44,7 +44,8 @@
     "menuSignOut": "Sair",
     "chatbot": "Classic Chatbot",
     "webhookLogs": "Webhook history",
-    "templates": "Modelos"
+    "templates": "Modelos",
+    "devices": "Dispositivos"
   },
   "Header": {
     "dashboard": "Painel",
