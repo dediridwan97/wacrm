@@ -101,7 +101,7 @@ export async function retrieveKnowledge(
   accountId: string,
   config: Pick<AiConfig, 'embeddingsApiKey'>,
   queryText: string,
-  k = 5,
+  k = 10,
 ): Promise<string[]> {
   const query = queryText.trim()
   if (!query || k <= 0) return []
@@ -165,7 +165,17 @@ export async function retrieveKnowledge(
           .filter((w) => w.length >= 4 && !stopwords.has(w)),
       ),
     ).sort((a, b) => b.length - a.length)
-    const queries = [query, ...keywords.slice(0, 6)]
+    // Indonesian affix variants: "batalkan" should also try "batal" so it
+    // can match "pembatalan" chunks via their shared root in FTS.
+    const variants = new Set<string>()
+    for (const w of keywords) {
+      variants.add(w)
+      const stem = w
+        .replace(/^(meng|meny|men|mem|me|ber|ter|per|pe|di|ke|se)/, '')
+        .replace(/(kan|nya|an|i)$/, '')
+      if (stem.length >= 4 && stem !== w) variants.add(stem)
+    }
+    const queries = [query, ...Array.from(variants).slice(0, 8)]
     for (const q of queries) {
       if (picked.size >= k) break
       try {
