@@ -27,7 +27,7 @@ import { isDeliverableUrl } from '@/lib/webhooks/ssrf'
 import { isBlockedDestinationError, pinnedFetch } from '@/lib/webhooks/pinned-fetch'
 import { getT } from '@/lib/i18n/translate'
 import { isWithinTimeWindow } from './time-of-day'
-import { keywordTriggerMatches, matchesWholeWord } from './keyword-match'
+import { keywordOnCooldown, keywordTriggerMatches, matchesWholeWord } from './keyword-match'
 import { pickRoundRobinAgent } from './round-robin'
 
 export { matchesWholeWord }
@@ -143,6 +143,12 @@ export async function runAutomationsForTrigger(input: DispatchInput): Promise<vo
 
     for (const automation of automations as Automation[]) {
       if (!triggerMatches(automation, input.context)) continue
+      if (
+        input.triggerType === 'keyword_match' &&
+        (await keywordOnCooldown(automation.id, input.contactId))
+      ) {
+        continue
+      }
       try {
         await executeAutomation(automation, input)
       } catch (err) {

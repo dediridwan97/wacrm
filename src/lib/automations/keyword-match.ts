@@ -4,6 +4,7 @@
 // automation engine.
 
 import type { KeywordMatchTriggerConfig } from '@/types'
+import { supabaseAdmin } from './admin-client'
 
 /** Letter, digit or underscore in any script — the "inside a word" test. */
 const WORD_CHAR = '[\\p{L}\\p{N}_]'
@@ -68,4 +69,26 @@ export function keywordTriggerMatches(
     }
     return haystack.includes(k)
   })
+}
+
+/** Classic-chatbot keyword cooldown: same automation + contact at most once per 6h,
+ *  read from automation_logs (written before steps run). Fail-open on read error. */
+export const KEYWORD_COOLDOWN_MS = 6 * 60 * 60 * 1000
+
+export async function keywordOnCooldown(
+  automationId: string,
+  contactId: string | null | undefined,
+  now: Date = new Date(),
+): Promise<boolean> {
+  if (!contactId) return false
+  const { data, error } = await supabaseAdmin()
+    .from('automation_logs')
+    .select('id')
+    .eq('automation_id', automationId)
+    .eq('contact_id', contactId)
+    .eq('trigger_event', 'keyword_match')
+    .gte('created_at', new Date(now.getTime() - KEYWORD_COOLDOWN_MS).toISOString())
+    .limit(1)
+  if (error) return false
+  return (data ?? []).length > 0
 }
