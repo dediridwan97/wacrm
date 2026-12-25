@@ -110,11 +110,14 @@ export async function dispatchInboundToAiReply(
     inboundImage,
   } = args
   const now = args.now ?? new Date()
+  const t0 = Date.now()
+  const lap = (stage: string) => console.info(`[ai timing] ${stage} ${Date.now() - t0}ms conv=${conversationId}`)
 
   try {
     const db = supabaseAdmin()
 
     const config = await loadAiConfig(accountId)
+    lap('config')
     if (!config || !config.autoReplyEnabled) return 'skipped'
 
     // Deterministic, user-configured responders win over the LLM — the
@@ -269,39 +272,25 @@ export async function dispatchInboundToAiReply(
       void showTypingIndicator(db, accountId, inboundMessageId)
     }
 
-    // Vision: attach the customer-sent image/sticker to the latest
-    // user turn. Best-effort — on failure the model still gets the
-    // caption/placeholder turn and can ask, never silence.
+    // Vision prep + knowledge retrieval in parallel (independent).
+    const [dataUrl, knowledge] = await Promise.all([
+      inboundImage
+        ? resolveInboundImageDataUrl(db, inboundImage).catch(() => null)
+        : Promise.resolve(null),
+      retrieveKnowledge(db, accountId, config, latestUserMessage(messages)),
+    ])
+    lap('knowledge')
     let visionMessages = messages
     if (inboundImage) {
-      const dataUrl = await resolveInboundImageDataUrl(db, inboundImage).catch(
-        () => null,
-      )
       if (dataUrl) {
         visionMessages = attachImageToMessages(messages, dataUrl, inboundImage)
       } else {
         console.warn('[ai vision] inbound image could not be prepared; text-only reply')
         if (visionMessages.length === 0) {
-          visionMessages = [
-            {
-              role: 'user',
-              content:
-                inboundImage.kind === 'sticker'
-                  ? '[sticker]'
-                  : '[image]',
-            },
-          ]
+          visionMessages = [{ role: 'user', content: inboundImage.kind === 'sticker' ? '[sticker]' : '[image]' }]
         }
       }
     }
-
-    // Ground the reply in the account's knowledge base (best-effort).
-    const knowledge = await retrieveKnowledge(
-      db,
-      accountId,
-      config,
-      latestUserMessage(visionMessages),
-    )
 
     const persona = routePersona(visionMessages)
     const personaPrompt = persona === 'sales' ? config.salesSystemPrompt : config.csSystemPrompt
@@ -310,6 +299,7 @@ export async function dispatchInboundToAiReply(
       mode: 'auto_reply',
       knowledge,
       persona,
+      hasImage: !!inboundImage,
     })
 
     let generated
@@ -318,7 +308,7 @@ export async function dispatchInboundToAiReply(
         config,
         systemPrompt,
         messages: visionMessages,
-        maxOutputTokens: 1024,
+        maxOutputTokens: 700,
       })
     } catch (genErr) {
       // Provider down (429/5xx/timeout): antrekan, dibalas cron setelah pulih.
@@ -336,6 +326,7 @@ export async function dispatchInboundToAiReply(
       throw genErr
     }
     const { text, handoff, unknown, usage } = generated
+    lap('llm')
 
     // Record token spend on the account's BYO key. Fire-and-forget so it
     // never adds latency to the customer-facing send: `logAiUsage`
@@ -429,6 +420,11 @@ export async function dispatchInboundToAiReply(
       })
     let cleanText = text.replace(/\[\[KIRIM:[a-z0-9_-]+\]\]/g, '').trim()
     if (mediaMatch && !sendMedia) cleanText = stripMediaPromise(cleanText)
+    // Catalog lookup overlaps the text send instead of following it.
+    const catalogPromise = mediaMatch && sendMedia
+      ? db.from('ai_catalog_items').select('title, flyer_url, itinerary_url')
+          .eq('account_id', accountId).eq('code', mediaMatch[1]).eq('is_active', true).maybeSingle()
+      : null
     await engineSendText({
       accountId,
       userId: configOwnerUserId,
@@ -437,18 +433,13 @@ export async function dispatchInboundToAiReply(
       text: cleanText,
       aiGenerated: true,
     })
+    lap('sent')
     if (mediaMatch && sendMedia) {
       const code = mediaMatch[1]
       const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://wacrm-alpha-bice.vercel.app'
       // Catalog row wins; hardcoded public/paket paths are the fallback
       // for accounts whose catalog has not been seeded yet.
-      const { data: item } = await db
-        .from('ai_catalog_items')
-        .select('title, flyer_url, itinerary_url')
-        .eq('account_id', accountId)
-        .eq('code', code)
-        .eq('is_active', true)
-        .maybeSingle()
+      const { data: item } = catalogPromise ? await catalogPromise : { data: null }
       const fallback = DEFAULT_CATALOG.find((i) => i.code === code)
       const title = item?.title ?? fallback?.title ?? code
       const flyer = item ? item.flyer_url : fallback?.flyer_url

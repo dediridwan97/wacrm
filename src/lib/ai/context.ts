@@ -37,11 +37,17 @@ export async function buildConversationContext(
 
   const rows = ((data ?? []) as DbMessage[]).reverse()
   return rows
-    .map((m) => ({
-      role: (m.sender_type === 'customer' ? 'user' : 'assistant') as 'user' | 'assistant',
-      content:
+    .map((m, i) => {
+      const full =
         m.content_text?.trim() ||
-        (m.content_type === 'image' && m.sender_type === 'customer' ? '[image]' : ''),
-    }))
+        (m.content_type === 'image' && m.sender_type === 'customer' ? '[image]' : '')
+      // Older turns capped: long flyer/price dumps bloat prompt latency;
+      // latest turn stays full.
+      const content = i < rows.length - 1 && full.length > 500 ? `${full.slice(0, 500)}…` : full
+      return {
+        role: (m.sender_type === 'customer' ? 'user' : 'assistant') as 'user' | 'assistant',
+        content,
+      }
+    })
     .filter((m) => m.content)
 }

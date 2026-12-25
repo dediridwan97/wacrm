@@ -27,7 +27,8 @@ interface MatchRow {
 export function formatKnowledgeExcerpt(row: MatchRow): string {
   const source = [row.title, row.category ? `kategori: ${row.category}` : null, row.source_name]
     .filter(Boolean).join(' | ')
-  return source ? `[Sumber: ${source}]\n${row.content}` : row.content
+  const body = row.content.length > 800 ? `${row.content.slice(0, 800)}…` : row.content
+  return source ? `[Sumber: ${source}]\n${body}` : body
 }
 
 /**
@@ -101,7 +102,7 @@ export async function retrieveKnowledge(
   accountId: string,
   config: Pick<AiConfig, 'embeddingsApiKey'>,
   queryText: string,
-  k = 5,
+  k = 3,
 ): Promise<string[]> {
   const query = queryText.trim()
   if (!query || k <= 0) return []
@@ -122,6 +123,9 @@ export async function retrieveKnowledge(
 
   const picked = new Map<string, string>() // id → content, preserves order
 
+  // Lexical FTS runs in parallel with semantic embedding below.
+  const ftsPromise = fetchFtsRows(db, accountId, query, k)
+
   // Semantic path.
   if (config.embeddingsApiKey) {
     try {
@@ -141,66 +145,72 @@ export async function retrieveKnowledge(
     }
   }
 
-  // Lexical top-up (also the sole path when there's no embeddings key).
-  // The FTS RPC uses plainto_tsquery, which ANDs every word — a natural
-  // question ("paket Februari paling murah berapa?") then matches
-  // nothing because greeting/question words are absent from the chunks.
-  // Fall back to per-keyword FTS queries, most distinctive words first,
-  // merging hits until k excerpts are collected.
+  // Lexical top-up (also sole path without embeddings key), already
+  // running in parallel with semantic above; semantic hits rank first.
   if (picked.size < k) {
-    const stopwords = new Set([
-      'yang', 'dan', 'atau', 'untuk', 'dengan', 'dari', 'pada', 'berapa',
-      'apakah', 'apa', 'kapan', 'dimana', 'bagaimana', 'saya', 'kami',
-      'anda', 'ini', 'itu', 'ada', 'tidak', 'bisa', 'mau', 'ingin',
-      'tolong', 'mohon', 'assalamualaikum', 'waalaikumsalam', 'halo',
-      'hai', 'kak', 'pak', 'bu', 'bapak', 'ibu', 'the', 'and', 'for',
-      'what', 'when', 'where', 'how', 'much', 'many', 'please',
-    ])
-    const keywords = Array.from(
-      new Set(
-        query
-          .toLowerCase()
-          .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
-          .split(/\s+/)
-          .filter((w) => w.length >= 4 && !stopwords.has(w)),
-      ),
-    ).sort((a, b) => b.length - a.length)
-    // Indonesian affix variants: "batalkan" should also try "batal" so it
-    // can match "pembatalan" chunks via their shared root in FTS.
-    const variants = new Set<string>()
-    for (const w of keywords) {
-      variants.add(w)
-      const stem = w
-        .replace(/^(meng|meny|men|mem|me|ber|ter|per|pe|di|ke|se)/, '')
-        .replace(/(kan|nya|an|i)$/, '')
-      if (stem.length >= 4 && stem !== w) variants.add(stem)
-    }
-    const queries = [query, ...Array.from(variants).slice(0, 8)]
-    // All FTS variants in parallel (was up to 9 sequential RPCs);
-    // merge in query order so the full-question hits still rank first.
-    const results = await Promise.all(
-      queries.map(async (q) => {
-        try {
-          const { data, error } = await db.rpc('match_ai_knowledge_fts', {
-            p_account_id: accountId,
-            p_query: q,
-            p_match_count: k,
-          })
-          return !error && Array.isArray(data) ? (data as MatchRow[]) : []
-        } catch (err) {
-          console.error('[ai knowledge] lexical retrieval failed:', err)
-          return []
-        }
-      }),
-    )
-    for (const rows of results) {
+    for (const rows of await ftsPromise) {
       for (const row of rows) {
         if (picked.size >= k) break
         if (!picked.has(row.id)) picked.set(row.id, formatKnowledgeExcerpt(row))
       }
       if (picked.size >= k) break
     }
+  } else {
+    void ftsPromise.catch(() => [])
   }
 
   return Array.from(picked.values()).slice(0, k)
+}
+
+/** Per-keyword FTS (plainto_tsquery ANDs all words, so natural questions
+ *  need keyword variants). All variants in parallel, merged in order. */
+async function fetchFtsRows(
+  db: SupabaseClient, accountId: string, query: string, k: number,
+): Promise<MatchRow[][]> {
+  const stopwords = new Set([
+    'yang', 'dan', 'atau', 'untuk', 'dengan', 'dari', 'pada', 'berapa',
+    'apakah', 'apa', 'kapan', 'dimana', 'bagaimana', 'saya', 'kami',
+    'anda', 'ini', 'itu', 'ada', 'tidak', 'bisa', 'mau', 'ingin',
+    'tolong', 'mohon', 'assalamualaikum', 'waalaikumsalam', 'halo',
+    'hai', 'kak', 'pak', 'bu', 'bapak', 'ibu', 'the', 'and', 'for',
+    'what', 'when', 'where', 'how', 'much', 'many', 'please',
+  ])
+  const keywords = Array.from(
+    new Set(
+      query
+        .toLowerCase()
+        .replace(/[^\p{L}\p{N}\s-]/gu, ' ')
+        .split(/\s+/)
+        .filter((w) => w.length >= 4 && !stopwords.has(w)),
+    ),
+  ).sort((a, b) => b.length - a.length)
+  // Indonesian affix variants: "batalkan" should also try "batal" so it
+  // can match "pembatalan" chunks via their shared root in FTS.
+  const variants = new Set<string>()
+  for (const w of keywords) {
+    variants.add(w)
+    const stem = w
+      .replace(/^(meng|meny|men|mem|me|ber|ter|per|pe|di|ke|se)/, '')
+      .replace(/(kan|nya|an|i)$/, '')
+    if (stem.length >= 4 && stem !== w) variants.add(stem)
+  }
+  const queries = [query, ...Array.from(variants).slice(0, 5)]
+  // All FTS variants in parallel (was up to 9 sequential RPCs);
+  // merge in query order so the full-question hits still rank first.
+  const results = await Promise.all(
+    queries.map(async (q) => {
+      try {
+        const { data, error } = await db.rpc('match_ai_knowledge_fts', {
+          p_account_id: accountId,
+          p_query: q,
+          p_match_count: k,
+        })
+        return !error && Array.isArray(data) ? (data as MatchRow[]) : []
+      } catch (err) {
+        console.error('[ai knowledge] lexical retrieval failed:', err)
+        return []
+      }
+    }),
+  )
+  return results
 }
