@@ -37,6 +37,8 @@ const metadata: Metadata = {
     index: false,
     follow: false,
   },
+  manifest: "/manifest.webmanifest",
+  appleWebApp: { capable: true, title: "LabbaikWA", statusBarStyle: "default" },
   icons: {
     icon: [{ url: "/icon" }],
   },
