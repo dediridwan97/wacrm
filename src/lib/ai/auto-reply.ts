@@ -1,3 +1,4 @@
+import { after } from 'next/server'
 import { supabaseAdmin } from './admin-client'
 import { loadAiConfig } from './config'
 import { buildConversationContext } from './context'
@@ -91,36 +92,46 @@ export async function dispatchInboundToAiReply(
     // avoid double-texting the customer. (Relationship triggers like
     // `first_inbound_message` don't count — they're not per-message
     // auto-responders.)
-    const { data: autoResponders } = await db
-      .from('automations')
-      .select('id, trigger_type, trigger_config')
-      .eq('account_id', accountId)
-      .eq('is_active', true)
-      .in('trigger_type', ['new_message_received', 'keyword_match'])
-      .limit(50)
-    // Priority: a classic keyword trigger that actually matches this
-    // message wins over the AI (and a new-message automation always
-    // fires). A keyword trigger that does not match no longer blocks
-    // the AI for every other message. Without the inbound text we
-    // cannot tell, so we keep the old safe stand-down.
+    // Pre-LLM lookups in parallel: auto-responders, conversation
+    // gates, transcript, and transport (for the typing indicator).
+    const [autoRespondersRes, convRes, messages, transportRes] =
+      await Promise.all([
+        db
+          .from('automations')
+          .select('id, trigger_type, trigger_config')
+          .eq('account_id', accountId)
+          .eq('is_active', true)
+          .in('trigger_type', ['new_message_received', 'keyword_match'])
+          .limit(50),
+        db
+          .from('conversations')
+          .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count')
+          .eq('id', conversationId)
+          .maybeSingle(),
+        buildConversationContext(db, conversationId),
+        db
+          .from('whatsapp_config')
+          .select('transport')
+          .eq('account_id', accountId)
+          .maybeSingle(),
+      ])
+    const autoResponders = autoRespondersRes.data
+    const conv = convRes.data
+    const transport = (transportRes.data as { transport?: string } | null)?.transport
     let deterministicWins = false
-    for (const row of autoResponders ?? []) {
-      if (row.trigger_type === 'new_message_received') { deterministicWins = true; break }
-      if (inboundText == null) { deterministicWins = true; break }
-      if (!keywordTriggerMatches(row.trigger_config as KeywordMatchTriggerConfig, inboundText)) continue
-      // Keyword on its 6h cooldown will not fire, so the AI answers instead of silence.
-      if (await keywordOnCooldown(row.id, contactId, now)) continue
-      deterministicWins = true
-      break
-    }
+    const keywordChecks = await Promise.all(
+      (autoResponders ?? []).map(async (row) => {
+        if (row.trigger_type === 'new_message_received') return true
+        if (inboundText == null) return true
+        if (!keywordTriggerMatches(row.trigger_config as KeywordMatchTriggerConfig, inboundText)) return false
+        // Keyword on its 6h cooldown will not fire, so the AI answers instead of silence.
+        return !(await keywordOnCooldown(row.id, contactId, now))
+      }),
+    )
+    deterministicWins = keywordChecks.some(Boolean)
     if (deterministicWins) return
 
-    const { data: conv, error: convErr } = await db
-      .from('conversations')
-      .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count')
-      .eq('id', conversationId)
-      .maybeSingle()
-    if (convErr || !conv) return
+    if (convRes.error || !conv) return
     if (conv.assigned_agent_id) return // a human owns this thread
     if (conv.ai_autoreply_disabled) return // handed off / turned off here
     // Cheap early-out; the authoritative cap check is the atomic claim
@@ -145,7 +156,6 @@ export async function dispatchInboundToAiReply(
       return
     }
 
-    const messages = await buildConversationContext(db, conversationId)
     if (messages.length === 0) return
 
     // Account-wide throttle on the shared BYO key. The per-conversation
@@ -170,8 +180,11 @@ export async function dispatchInboundToAiReply(
     // 25 s or when our reply lands, whichever is first, so there's
     // nothing to undo on the handoff / no-text path. Strictly
     // best-effort: a failed indicator must never cost us the reply.
-    if (inboundMessageId) {
-      await showTypingIndicator(db, accountId, inboundMessageId)
+    // Typing indicator is Meta-only; on OpenWA it would fail against
+    // missing Meta credentials and only add latency. Fire-and-forget
+    // either way — never block retrieval/LLM on a cosmetic call.
+    if (inboundMessageId && transport !== 'openwa') {
+      void showTypingIndicator(db, accountId, inboundMessageId)
     }
 
     // Ground the reply in the account's knowledge base (best-effort).
@@ -195,6 +208,7 @@ export async function dispatchInboundToAiReply(
       config,
       systemPrompt,
       messages,
+      maxOutputTokens: 512,
     })
 
     // Record token spend on the account's BYO key. Fire-and-forget so it
@@ -258,7 +272,7 @@ export async function dispatchInboundToAiReply(
           console.error('[ai auto-reply] handoff reply send failed:', sendErr)
         }
       }
-      await analyzeLeadBestEffort(db, { accountId, conversationId, contactId, configOwnerUserId, config, messages, persona, handedOff: true })
+      scheduleLeadAnalysis(db, { accountId, conversationId, contactId, configOwnerUserId, config, messages, persona, handedOff: true })
       return
     }
 
@@ -333,7 +347,7 @@ export async function dispatchInboundToAiReply(
         }
       }
     }
-    await analyzeLeadBestEffort(db, {
+    scheduleLeadAnalysis(db, {
       accountId, conversationId, contactId, configOwnerUserId, config,
       messages: [...messages, { role: 'assistant', content: text }],
       persona, handedOff: false,
@@ -442,6 +456,42 @@ async function showTypingIndicator(
   }
 }
 
+const LEAD_ANALYSIS_DEBOUNCE_MS = 5 * 60 * 1000
+const leadAnalysisLastRun = new Map<string, number>()
+
+/**
+ * Lead analysis is internal-only, so it must never sit in the reply
+ * path: schedule it with Next `after()` (runs after the webhook
+ * response, nested inside the webhook's own after block), falling
+ * back to fire-and-forget outside a request context. Debounced per
+ * conversation (5 min, in-memory) so a chatty thread does not pay a
+ * second LLM call per message.
+ */
+function scheduleLeadAnalysis(
+  db: ReturnType<typeof supabaseAdmin>,
+  args: Parameters<typeof analyzeLeadBestEffort>[1],
+): void {
+  if (!args.config.leadIntelligenceEnabled) return
+  const nowMs = Date.now()
+  const last = leadAnalysisLastRun.get(args.conversationId) ?? 0
+  if (nowMs - last < LEAD_ANALYSIS_DEBOUNCE_MS) return
+  leadAnalysisLastRun.set(args.conversationId, nowMs)
+  if (leadAnalysisLastRun.size > 1000) {
+    for (const [id, ts] of leadAnalysisLastRun) {
+      if (nowMs - ts >= LEAD_ANALYSIS_DEBOUNCE_MS) leadAnalysisLastRun.delete(id)
+    }
+  }
+  const run = () =>
+    analyzeLeadBestEffort(db, args).catch((err) =>
+      console.error('[ai lead-intelligence] scheduled analysis failed:', err),
+    )
+  try {
+    after(run)
+  } catch {
+    void run()
+  }
+}
+
 /** Second, internal-only model call. Never throws, never messages the customer. */
 async function analyzeLeadBestEffort(
   db: ReturnType<typeof supabaseAdmin>,
@@ -456,7 +506,8 @@ async function analyzeLeadBestEffort(
     const { text, usage } = await generateReply({
       config: args.config,
       systemPrompt: buildLeadAnalysisPrompt(args.persona),
-      messages: args.messages,
+      messages: args.messages.slice(-8),
+      maxOutputTokens: 300,
     })
     void logAiUsage(db, {
       accountId: args.accountId, conversationId: args.conversationId,

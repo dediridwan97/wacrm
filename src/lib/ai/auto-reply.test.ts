@@ -288,8 +288,9 @@ describe('dispatchInboundToAiReply — typing indicator (#527)', () => {
     const warn = vi.spyOn(console, 'warn').mockImplementation(() => {})
     h.sendTypingIndicator.mockRejectedValue(new Error('Meta API error: 400'))
     await dispatchInboundToAiReply(ARGS)
-    // Reply generation + internal lead-intelligence analysis.
-    expect(h.generateReply).toHaveBeenCalledTimes(2)
+    // Reply generation only: lead analysis is background-scheduled
+    // and debounced per conversation, not awaited in the reply path.
+    expect(h.generateReply).toHaveBeenCalledTimes(1)
     expect(h.engineSendText).toHaveBeenCalledWith(
       expect.objectContaining({ conversationId: 'conv-1', text: 'Hello!' }),
     )

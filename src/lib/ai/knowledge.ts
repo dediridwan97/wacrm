@@ -101,7 +101,7 @@ export async function retrieveKnowledge(
   accountId: string,
   config: Pick<AiConfig, 'embeddingsApiKey'>,
   queryText: string,
-  k = 10,
+  k = 5,
 ): Promise<string[]> {
   const query = queryText.trim()
   if (!query || k <= 0) return []
@@ -176,24 +176,29 @@ export async function retrieveKnowledge(
       if (stem.length >= 4 && stem !== w) variants.add(stem)
     }
     const queries = [query, ...Array.from(variants).slice(0, 8)]
-    for (const q of queries) {
-      if (picked.size >= k) break
-      try {
-        const { data, error } = await db.rpc('match_ai_knowledge_fts', {
-          p_account_id: accountId,
-          p_query: q,
-          p_match_count: k,
-        })
-        if (!error && Array.isArray(data)) {
-          for (const row of data as MatchRow[]) {
-            if (picked.size >= k) break
-            if (!picked.has(row.id)) picked.set(row.id, formatKnowledgeExcerpt(row))
-          }
+    // All FTS variants in parallel (was up to 9 sequential RPCs);
+    // merge in query order so the full-question hits still rank first.
+    const results = await Promise.all(
+      queries.map(async (q) => {
+        try {
+          const { data, error } = await db.rpc('match_ai_knowledge_fts', {
+            p_account_id: accountId,
+            p_query: q,
+            p_match_count: k,
+          })
+          return !error && Array.isArray(data) ? (data as MatchRow[]) : []
+        } catch (err) {
+          console.error('[ai knowledge] lexical retrieval failed:', err)
+          return []
         }
-      } catch (err) {
-        console.error('[ai knowledge] lexical retrieval failed:', err)
-        break
+      }),
+    )
+    for (const rows of results) {
+      for (const row of rows) {
+        if (picked.size >= k) break
+        if (!picked.has(row.id)) picked.set(row.id, formatKnowledgeExcerpt(row))
       }
+      if (picked.size >= k) break
     }
   }
 
