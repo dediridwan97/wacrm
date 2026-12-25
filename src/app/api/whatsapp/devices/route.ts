@@ -12,18 +12,59 @@ const fail = (e: unknown) => e instanceof OpenWaError
   ? NextResponse.json({ error: e.message }, { status: e.status >= 400 && e.status < 600 ? e.status : 502 })
   : toErrorResponse(e);
 
+// GET boleh untuk semua member (viewer ke atas): switcher perangkat di
+// Kotak Masuk butuh daftar ini juga untuk agent. Membuat perangkat
+// (POST) tetap admin. Bila gateway tidak terjangkau, daftar jatuh ke
+// baris whatsapp_devices saja agar switcher tetap berfungsi.
 export async function GET() {
   try {
-    const { accountId } = await requireRole('admin');
-    const { data, cfg } = await loadGateway(accountId);
-    const devices = await listDevices(cfg);
-    const { data: rows } = await admin().from('whatsapp_devices').select('session_id, active').eq('account_id', accountId);
-    const flags = new Map((rows ?? []).map((r: any) => [r.session_id, r.active]));
-    return NextResponse.json({
-      devices: devices.map((d) => ({ ...d, active: flags.get(d.id) ?? d.id === data.openwa_session_id })),
-      activeSessionId: data.openwa_session_id ?? null,
-      transport: data.transport ?? 'meta',
-    });
+    const { accountId } = await requireRole('viewer');
+    const { data: rows } = await admin()
+      .from('whatsapp_devices')
+      .select('id, session_id, name, phone, active')
+      .eq('account_id', accountId);
+    type DbRow = { id: string; session_id: string; name: string | null; phone: string | null; active: boolean | null };
+    const dbRows: DbRow[] = rows ?? [];
+    try {
+      const { data, cfg } = await loadGateway(accountId);
+      const devices = await listDevices(cfg);
+      const bySession = new Map<string, DbRow>(dbRows.map((r) => [r.session_id, r]));
+      const merged = devices.map((d) => {
+        const row = bySession.get(d.id);
+        return {
+          ...d,
+          deviceId: row?.id ?? null,
+          name: d.name || row?.name || d.name,
+          phone: d.phone ?? row?.phone ?? null,
+          active: row?.active ?? d.id === data.openwa_session_id,
+        };
+      });
+      // Session terdaftar di DB tapi tidak ada di gateway tetap tampil.
+      for (const row of dbRows) {
+        if (!merged.some((d) => d.id === row.session_id)) {
+          merged.push({
+            id: row.session_id, deviceId: row.id,
+            name: row.name || row.phone || 'Perangkat WA',
+            phone: row.phone ?? null, status: 'unknown', active: row.active ?? false,
+          });
+        }
+      }
+      return NextResponse.json({
+        devices: merged,
+        activeSessionId: data.openwa_session_id ?? null,
+        transport: data.transport ?? 'meta',
+      });
+    } catch {
+      return NextResponse.json({
+        devices: dbRows.map((r) => ({
+          id: r.session_id, deviceId: r.id,
+          name: r.name || r.phone || 'Perangkat WA',
+          phone: r.phone ?? null, status: 'unknown', active: r.active ?? false,
+        })),
+        activeSessionId: null,
+        transport: 'openwa',
+      });
+    }
   } catch (e) { return fail(e); }
 }
 export async function POST(request: Request) {
