@@ -12,7 +12,7 @@ async function call(cfg: Cfg, method: string, path: string, body?: unknown): Pro
     });
   } catch (e) { throw new OpenWaError(`Gateway OpenWA tidak terjangkau: ${e instanceof Error ? e.message : e}`, 502); }
   const data = await res.json().catch(() => null);
-  if (!res.ok) throw new OpenWaError((Array.isArray(data?.message) ? data.message.join('; ') : data?.message) || `OpenWA HTTP ${res.status}`, res.status);
+  if (!res.ok) { const detail=[data?.message,data?.error,data?.errors].flat().filter(Boolean).join('; '); throw new OpenWaError(detail && detail!=='Bad Request' ? detail : `OpenWA menolak permintaan (HTTP ${res.status}) pada ${method} ${path}`, res.status); }
   return data;
 }
 const rows = (d: any): any[] => Array.isArray(d) ? d : (d?.data ?? d?.sessions ?? d?.items ?? []);
@@ -39,12 +39,22 @@ export const logoutDevice = (c: Cfg, id: string) => call(c, 'POST', `/sessions/$
 export const deleteDevice = (c: Cfg, id: string) => call(c, 'DELETE', `/sessions/${encodeURIComponent(id)}`);
 export const startDevice = (c: Cfg, id: string) => call(c, 'POST', `/sessions/${encodeURIComponent(id)}/start`, {});
 export async function registerWebhook(c: Cfg, id: string, url: string, secret: string) {
-  const existing = rows(await call(c, 'GET', `/sessions/${encodeURIComponent(id)}/webhooks`).catch(() => []));
-  if (existing.some((w: any) => w?.url === url)) return 'sudah terdaftar';
-  await call(c, 'POST', `/sessions/${encodeURIComponent(id)}/webhooks`, {
-    url, events: ['message.received', 'message.ack', 'message.failed'], secret, active: true,
-  });
-  return 'terdaftar';
+  const path = `/sessions/${encodeURIComponent(id)}/webhooks`;
+  const list = async () => rows(await call(c, 'GET', path).catch(() => []));
+  if ((await list()).some((w: any) => w?.url === url)) return 'sudah terdaftar';
+  const events = ['message.received', 'message.ack', 'message.failed'];
+  // OpenWA DTO menolak properti tak dikenal (mis. active) dengan 400 generik.
+  const payloads = [{ url, events, secret }, { url, events: ['message.received'], secret }];
+  let last: unknown;
+  for (const body of payloads) {
+    try { await call(c, 'POST', path, body); return 'terdaftar'; }
+    catch (e) {
+      last = e;
+      if ((await list()).some((w: any) => w?.url === url)) return 'sudah terdaftar';
+      if (!(e instanceof OpenWaError) || e.status !== 400) throw e;
+    }
+  }
+  throw last;
 }
 export const isConnected = (s: string) => ['ready','connected','authenticated','open'].includes(s.toLowerCase());
 
