@@ -9,6 +9,7 @@ import {
 } from '@/lib/automations/engine'
 import type { AutomationContext } from '@/lib/automations/engine'
 import { processAiPendingReplies } from '@/lib/ai/auto-reply'
+import { backfillUnansweredConversations } from '@/lib/ai/pending-replies'
 
 /**
  * Drain due `automation_pending_executions` rows. Meant to be hit
@@ -39,6 +40,7 @@ export async function GET(request: Request) {
   // Close out wait_for_reply runs whose 24h reply window lapsed. The
   // webhook already refuses to resume them; this just settles their
   // status and explains the outcome on the log.
+  const aiBackfill = await backfillUnansweredConversations().catch((e) => { console.error('[cron] ai backfill failed:', e); return null })
   const aiPending = await processAiPendingReplies().catch((e) => { console.error('[cron] ai pending failed:', e); return null })
   const expired = await expireAwaitingReplies()
   const requeued = await requeueStalledExecutions()
@@ -46,7 +48,7 @@ export async function GET(request: Request) {
   const { data: due, error } = await loadDueExecutions(new Date().toISOString())
 
   if (error) return NextResponse.json({ error: error.message }, { status: 500 })
-  if (!due || due.length === 0) return NextResponse.json({ processed: 0, expired, requeued, aiPending })
+  if (!due || due.length === 0) return NextResponse.json({ processed: 0, expired, requeued, aiBackfill, aiPending })
 
   let processed = 0
   for (const row of due) {
@@ -70,5 +72,5 @@ export async function GET(request: Request) {
     processed++
   }
 
-  return NextResponse.json({ processed, expired, requeued, aiPending })
+  return NextResponse.json({ processed, expired, requeued, aiBackfill, aiPending })
 }
