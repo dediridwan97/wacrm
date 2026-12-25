@@ -68,7 +68,11 @@ export async function POST(request: Request, { params }: Params) {
     const update: Record<string, unknown> = { ai_autoreply_disabled: paused }
 
     if (paused) {
-      if (assignToMe) update.assigned_agent_id = userId
+      if (assignToMe) {
+        update.assigned_agent_id = userId
+        // Keluar dari antrean Butuh CS: sudah diambil manusia.
+        update.ai_handoff_taken_at = new Date().toISOString()
+      }
     } else {
       // Resuming hands the thread *back to the bot*. Clear the pause and
       // the handoff note, and — crucially — release ANY assignment, not
@@ -84,6 +88,9 @@ export async function POST(request: Request, { params }: Params) {
       // a human choosing to re-engage the assistant.
       update.ai_reply_count = 0
       update.ai_handoff_summary = null
+      update.ai_handoff_at = null
+      update.ai_handoff_taken_at = null
+      update.ai_paused_until = null
     }
 
     const { error: upErr } = await supabase
