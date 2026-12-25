@@ -25,6 +25,11 @@ import {
   outsideHoursMode,
 } from './operating-hours'
 import { shouldSendPackageMedia, stripMediaPromise } from './media-dedupe'
+import {
+  attachImageToMessages,
+  resolveInboundImageDataUrl,
+  type InboundImage,
+} from './vision'
 import { keywordOnCooldown, keywordTriggerMatches } from '@/lib/automations/keyword-match'
 import type { KeywordMatchTriggerConfig } from '@/types'
 
@@ -43,6 +48,8 @@ interface DispatchArgs {
   /** Plain text of the inbound, used to decide whether a keyword
    *  automation actually matches (classic chatbot wins only then). */
   inboundText?: string
+  /** Customer-sent image/sticker on this inbound, for vision. */
+  inboundImage?: InboundImage
   /** Injectable clock for operating-hours tests. */
   now?: Date
 }
@@ -76,6 +83,7 @@ export async function dispatchInboundToAiReply(
     configOwnerUserId,
     inboundMessageId,
     inboundText,
+    inboundImage,
   } = args
   const now = args.now ?? new Date()
 
@@ -157,7 +165,7 @@ export async function dispatchInboundToAiReply(
       return
     }
 
-    if (messages.length === 0) return
+    if (messages.length === 0 && !inboundImage) return
 
     // Account-wide throttle on the shared BYO key. The per-conversation
     // cap bounds one thread; this bounds a burst across many threads (a
@@ -188,15 +196,41 @@ export async function dispatchInboundToAiReply(
       void showTypingIndicator(db, accountId, inboundMessageId)
     }
 
+    // Vision: attach the customer-sent image/sticker to the latest
+    // user turn. Best-effort — on failure the model still gets the
+    // caption/placeholder turn and can ask, never silence.
+    let visionMessages = messages
+    if (inboundImage) {
+      const dataUrl = await resolveInboundImageDataUrl(db, inboundImage).catch(
+        () => null,
+      )
+      if (dataUrl) {
+        visionMessages = attachImageToMessages(messages, dataUrl, inboundImage)
+      } else {
+        console.warn('[ai vision] inbound image could not be prepared; text-only reply')
+        if (visionMessages.length === 0) {
+          visionMessages = [
+            {
+              role: 'user',
+              content:
+                inboundImage.kind === 'sticker'
+                  ? '[sticker]'
+                  : '[image]',
+            },
+          ]
+        }
+      }
+    }
+
     // Ground the reply in the account's knowledge base (best-effort).
     const knowledge = await retrieveKnowledge(
       db,
       accountId,
       config,
-      latestUserMessage(messages),
+      latestUserMessage(visionMessages),
     )
 
-    const persona = routePersona(messages)
+    const persona = routePersona(visionMessages)
     const personaPrompt = persona === 'sales' ? config.salesSystemPrompt : config.csSystemPrompt
     const systemPrompt = buildSystemPrompt({
       userPrompt: [config.systemPrompt, personaPrompt].filter(Boolean).join('\n\n') || null,
@@ -208,7 +242,7 @@ export async function dispatchInboundToAiReply(
     const { text, handoff, usage } = await generateReply({
       config,
       systemPrompt,
-      messages,
+      messages: visionMessages,
       maxOutputTokens: 512,
     })
 
@@ -235,7 +269,7 @@ export async function dispatchInboundToAiReply(
       // context. Assigning fires the `on_conversation_assigned` trigger,
       // which notifies the agent.
       const summary = buildHandoffSummary({
-        messages,
+        messages: visionMessages,
         replyCount: conv.ai_reply_count ?? 0,
       })
       await db

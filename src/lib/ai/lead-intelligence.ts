@@ -1,4 +1,4 @@
-import type { ChatMessage } from './types'
+import { chatMessageText, type ChatMessage } from './types'
 
 export type AiPersona = 'cs' | 'sales'
 
@@ -29,7 +29,7 @@ export function routePersona(messages: ChatMessage[]): AiPersona {
   const text = messages
     .filter((m) => m.role === 'user')
     .slice(-5)
-    .map((m) => m.content.toLowerCase())
+    .map((m) => chatMessageText(m).toLowerCase())
     .join(' ')
   const score = (signals: string[]) =>
     signals.reduce((n, s) => n + (text.includes(s) ? 1 : 0), 0)

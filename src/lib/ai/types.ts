@@ -50,9 +50,37 @@ export interface AiConfig {
 }
 
 /** A single conversation turn in the shape both providers accept. */
+export type ChatContentPart =
+  | { type: 'text'; text: string }
+  | { type: 'image_url'; image_url: { url: string } }
+
 export interface ChatMessage {
   role: 'user' | 'assistant'
-  content: string
+  /** Plain text, or content parts when the turn carries an image. */
+  content: string | ChatContentPart[]
+}
+
+/** Text of a turn, ignoring any image parts. */
+export function chatMessageText(m: ChatMessage): string {
+  if (typeof m.content === 'string') return m.content
+  return m.content
+    .filter((part): part is Extract<ChatContentPart, { type: 'text' }> => part.type === 'text')
+    .map((part) => part.text)
+    .join('\n')
+}
+
+/** True when any turn carries an image part. */
+export function messagesHaveImage(messages: ChatMessage[]): boolean {
+  return messages.some(
+    (m) => Array.isArray(m.content) && m.content.some((part) => part.type === 'image_url'),
+  )
+}
+
+/** Same transcript with image parts dropped (provider fallback). */
+export function stripImages(messages: ChatMessage[]): ChatMessage[] {
+  return messages.map((m) =>
+    Array.isArray(m.content) ? { role: m.role, content: chatMessageText(m) } : m,
+  )
 }
 
 /**

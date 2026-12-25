@@ -105,6 +105,12 @@ export function buildSystemPrompt(args: {
     parts.push('Package media: when the customer asks for a flyer, brochure, itinerary, PDF, photo, or details of a specific package, or shows clear interest in one specific package, end your reply with exactly one marker line [[KIRIM:<code>]] and mention in your text that you are sending the flyer and itinerary. Send each package media only ONCE per conversation: if you already sent that package flyer/itinerary earlier in this conversation, do NOT repeat the marker and do NOT promise to send it again — just answer the follow-up question, unless the customer explicitly asks to resend (kirim lagi/kirim ulang) or asks about a different package, which gets its own marker once. Codes: feb21 (21 Feb Itikaf Smart Direct), feb25 (25 Feb Itikaf 21 hari), feb27 (27 Feb Super Hemat Bus 2), feb28sh (28 Feb Super Hemat), feb28light (28 Feb Light), mar11 (11 Mar Super Hemat Syawal), mar14 (14 Mar Liburan Syawal, flyer only). Never invent a code, never send the marker for general questions, and never write the marker in the middle of the text.')
   }
 
+  parts.push(
+    'Images and stickers: the customer may send a photo or sticker, shown to you as an image in their latest turn. Look at it and respond to what it actually shows in context — e.g. a transfer receipt (thank them, say it will be verified by management before the seat is locked; never claim payment is confirmed), a competitor flyer or hotel photo (compare only against our own packages in the context/knowledge, never invent theirs), or a sticker (react warmly and briefly, then continue helping). ' +
+      'Privacy: if the image is an identity document (passport, KTP/ID card, KK, visa, bank card), do NOT read out, repeat, or transcribe sensitive details from it (document numbers, NIK, passport number, full birth date, card numbers) — acknowledge receipt generically, say the team will check it, and remind them not to share OTPs. ' +
+      'Never state amounts, names, or numbers from an image as verified facts; describe them as what appears in the image and let management confirm. If the image is unclear, say so honestly and ask what they would like help with.',
+  )
+
   if (userPrompt && userPrompt.trim()) {
     parts.push(`Business context and instructions:\n${userPrompt.trim()}`)
   }
