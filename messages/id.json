@@ -370,7 +370,9 @@
       "noConversations": "Tidak ada percakapan ditemukan",
       "noMessagesYet": "Belum ada pesan",
       "unknown": "Tidak diketahui",
-      "newMessage": "Pesan baru"
+      "newMessage": "Pesan baru",
+      "allDevices": "Semua perangkat",
+      "noConversationsDevice": "Tidak ada percakapan di perangkat ini"
     },
     "messageThread": {
       "backToConversations": "Kembali ke percakapan",

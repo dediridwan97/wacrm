@@ -370,7 +370,9 @@
       "noConversations": "No se encontraron conversaciones",
       "noMessagesYet": "Aún no hay mensajes",
       "unknown": "Desconocido",
-      "newMessage": "Nuevo mensaje"
+      "newMessage": "Nuevo mensaje",
+      "allDevices": "Todos los dispositivos",
+      "noConversationsDevice": "Sin conversaciones en este dispositivo"
     },
     "messageThread": {
       "backToConversations": "Volver a las conversaciones",
