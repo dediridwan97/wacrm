@@ -25,6 +25,7 @@ import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Switch } from '@/components/ui/switch';
 import { SettingsPanelHead } from './settings-panel-head';
 import { OpenWaConfigCard } from './openwa-config-card';
+import { CoexistenceCard } from './coexistence-card';
 import {
   Accordion,
   AccordionItem,
@@ -1073,6 +1074,7 @@ export function WhatsAppConfig() {
         </Card>
 
         <OpenWaConfigCard />
+        <CoexistenceCard />
       </div>
     </div>
     </section>
