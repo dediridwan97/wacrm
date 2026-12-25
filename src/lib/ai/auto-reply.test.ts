@@ -330,10 +330,12 @@ describe('dispatchInboundToAiReply — typing indicator (#527)', () => {
 })
 
 describe('dispatchInboundToAiReply — handoff', () => {
-  it('disables auto-reply, writes a summary, and does not send on handoff', async () => {
+  it('disables auto-reply, writes a summary, and informs the customer on handoff', async () => {
     h.generateReply.mockResolvedValue({ text: '', handoff: true })
     await dispatchInboundToAiReply(ARGS)
-    expect(h.engineSendText).not.toHaveBeenCalled()
+    // Pelanggan selalu diberi tahu pengalihannya (menu Butuh CS).
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
+    expect(h.engineSendText.mock.calls[0][0].text).toContain('tim CS')
     expect(h.state.rpcCalls).toHaveLength(0)
     expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
     expect(h.state.updatePayload?.ai_handoff_summary).toContain(
@@ -341,6 +343,39 @@ describe('dispatchInboundToAiReply — handoff', () => {
     )
     // No handoff target configured → conversation left unassigned.
     expect(h.state.updatePayload).not.toHaveProperty('assigned_agent_id')
+  })
+
+
+  const settings = (over: Record<string, unknown> = {}) => ({
+    keywords: 'minta refund', answerFirst: false, message: null,
+    pauseMode: '6h' as const, notifyEnabled: false, notifyNumber: null,
+    dashboardUrl: null, ...over,
+  })
+
+  it('keyword handoff skips the LLM and pauses with duration', async () => {
+    h.loadAiConfig.mockResolvedValue(aiConfig({ handoffSettings: settings() }))
+    await dispatchInboundToAiReply({ ...ARGS, inboundText: 'kak saya minta refund' })
+    expect(h.generateReply).not.toHaveBeenCalled()
+    expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
+    expect(h.state.updatePayload?.ai_paused_until).toBeTruthy()
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
+  })
+
+  it('answer-first sends AI facts then transfer message', async () => {
+    h.loadAiConfig.mockResolvedValue(aiConfig({ handoffSettings: settings({ answerFirst: true }) }))
+    h.generateReply.mockResolvedValue({ text: 'Refund diproses 7 hari kerja.', handoff: false })
+    await dispatchInboundToAiReply({ ...ARGS, inboundText: 'minta refund dong' })
+    expect(h.engineSendText).toHaveBeenCalledTimes(2)
+    expect(h.state.updatePayload).toMatchObject({ ai_autoreply_disabled: true })
+  })
+
+  it('expired unclaimed pause resumes AI', async () => {
+    h.state.conv = {
+      assigned_agent_id: null, ai_autoreply_disabled: true, ai_reply_count: 0,
+      ai_paused_until: '2026-12-24T00:00:00Z', ai_handoff_taken_at: null,
+    }
+    await dispatchInboundToAiReply({ ...ARGS, now: new Date('2026-12-25T00:00:00Z') })
+    expect(h.engineSendText).toHaveBeenCalledTimes(1)
   })
 
   it('routes to the configured handoff agent on handoff', async () => {

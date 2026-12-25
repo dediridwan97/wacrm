@@ -22,10 +22,17 @@ interface AiConfigRow {
   operating_hours: Record<string, [string, string][]> | null
   outside_hours_mode: string | null
   outside_hours_message: string | null
+  handoff_keywords: string | null
+  handoff_answer_first: boolean | null
+  handoff_message: string | null
+  handoff_pause_mode: string | null
+  handoff_notify_enabled: boolean | null
+  handoff_notify_number: string | null
+  handoff_dashboard_url: string | null
 }
 
 const CONFIG_COLUMNS =
-  'provider, model, base_url, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key, cs_system_prompt, sales_system_prompt, lead_intelligence_enabled, ai_deal_threshold, operating_hours_enabled, operating_timezone, operating_hours, outside_hours_mode, outside_hours_message'
+  'provider, model, base_url, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key, cs_system_prompt, sales_system_prompt, lead_intelligence_enabled, ai_deal_threshold, operating_hours_enabled, operating_timezone, operating_hours, outside_hours_mode, outside_hours_message, handoff_keywords, handoff_answer_first, handoff_message, handoff_pause_mode, handoff_notify_enabled, handoff_notify_number, handoff_dashboard_url'
 
 /**
  * Load and decrypt the account's AI config for *use* (draft or
@@ -98,6 +105,18 @@ export async function loadAiConfig(
         ? row.outside_hours_mode
         : 'message',
     outsideHoursMessage: row.outside_hours_message ?? null,
+    handoffSettings: {
+      keywords: row.handoff_keywords ?? null,
+      answerFirst: row.handoff_answer_first === true,
+      message: row.handoff_message ?? null,
+      pauseMode:
+        row.handoff_pause_mode === '1h' || row.handoff_pause_mode === '6h' || row.handoff_pause_mode === '24h'
+          ? row.handoff_pause_mode
+          : 'manual',
+      notifyEnabled: row.handoff_notify_enabled === true,
+      notifyNumber: row.handoff_notify_number ?? null,
+      dashboardUrl: row.handoff_dashboard_url ?? null,
+    },
   }
 }
 

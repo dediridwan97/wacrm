@@ -31,6 +31,21 @@ import {
   type InboundImage,
 } from './vision'
 import { keywordOnCooldown, keywordTriggerMatches } from '@/lib/automations/keyword-match'
+import {
+  handoffPauseExpired,
+  handoffPausedUntil,
+  matchHandoffKeyword,
+  normalizeNotifyNumber,
+  renderHandoffMessage,
+  type HandoffSettings,
+} from './handoff-settings'
+import { openWaSendText } from '@/lib/whatsapp/openwa'
+import { sendTextMessage } from '@/lib/whatsapp/meta-api'
+import {
+  configTransport,
+  resolveOpenWaForConversation,
+  type WhatsAppConfigRow,
+} from '@/lib/whatsapp/transport'
 import type { KeywordMatchTriggerConfig } from '@/types'
 
 interface DispatchArgs {
@@ -114,7 +129,7 @@ export async function dispatchInboundToAiReply(
           .limit(50),
         db
           .from('conversations')
-          .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count, ai_sent_media_codes')
+          .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count, ai_sent_media_codes, ai_paused_until, ai_handoff_taken_at, last_message_text')
           .eq('id', conversationId)
           .maybeSingle(),
         buildConversationContext(db, conversationId),
@@ -138,11 +153,44 @@ export async function dispatchInboundToAiReply(
       }),
     )
     deterministicWins = keywordChecks.some(Boolean)
-    if (deterministicWins) return
 
     if (convRes.error || !conv) return
     if (conv.assigned_agent_id) return // a human owns this thread
-    if (conv.ai_autoreply_disabled) return // handed off / turned off here
+    if (conv.ai_autoreply_disabled) {
+      // Jeda berdurasi (menu Butuh CS): antrean yang belum diambil CS
+      // kembali ke AI setelah jedanya habis. Sudah diambil/ditugaskan
+      // tidak pernah otomatis kembali.
+      if (handoffPauseExpired({
+        pausedUntil: conv.ai_paused_until,
+        assignedAgentId: conv.assigned_agent_id,
+        takenAt: conv.ai_handoff_taken_at,
+        now,
+      })) {
+        await db.from('conversations').update({
+          ai_autoreply_disabled: false, ai_handoff_summary: null,
+          ai_handoff_at: null, ai_paused_until: null,
+        }).eq('id', conversationId)
+        conv.ai_autoreply_disabled = false
+      } else return // handed off / turned off here
+    }
+
+    // Kata/topik pengalihan tambahan dari menu Butuh CS menang atas
+    // chatbot klasik: topik ini memang diminta langsung ke manusia.
+    const handoffSettings = config.handoffSettings
+    const keywordHit = matchHandoffKeyword(
+      handoffSettings?.keywords,
+      inboundText ?? latestUserMessage(messages),
+    )
+    if (keywordHit && handoffSettings && !handoffSettings.answerFirst) {
+      await performHandoff(db, {
+        accountId, conversationId, contactId, configOwnerUserId, config, now,
+        summary: `Dialihkan otomatis: pesan mengandung frasa "${keywordHit}".`,
+        customerText: null, // pesan pengalihan baku/kustom
+        lastMessage: inboundText ?? latestUserMessage(messages),
+      })
+      return
+    }
+    if (deterministicWins) return
     // Cheap early-out; the authoritative cap check is the atomic claim
     // below (this read can race a concurrent inbound).
     if (config.autoReplyMaxPerConversation > 0 && conv.ai_reply_count >= config.autoReplyMaxPerConversation) return // 0 = unlimited
@@ -260,53 +308,25 @@ export async function dispatchInboundToAiReply(
       usage,
     })
 
-    if (handoff || !text) {
-      // The model can't (or shouldn't) answer — stop auto-replying on
-      // this thread and hand it to a human. We (a) pause the bot here
-      // (sticky until re-enabled), (b) route the conversation to the
-      // configured handoff agent — null leaves it in the shared queue —
-      // and (c) leave a short internal note so whoever picks it up has
-      // context. Assigning fires the `on_conversation_assigned` trigger,
-      // which notifies the agent.
+    if (handoff || !text || keywordHit) {
+      // Model tidak bisa/tidak boleh menjawab, atau frasa pengalihan
+      // cocok (mode jawab-dulu): jeda AI di thread ini, rutekan ke CS,
+      // catat ringkasan, beri tahu pelanggan + CS.
       const summary = buildHandoffSummary({
         messages: visionMessages,
         replyCount: conv.ai_reply_count ?? 0,
       })
-      await db
-        .from('conversations')
-        .update({ ai_autoreply_disabled: true, ai_handoff_summary: summary })
-        .eq('id', conversationId)
-      // Only set the assignee when a target is configured AND the thread
-      // isn't already owned — never stomp an existing human assignment.
-      if (config.handoffAgentId) {
-        await db
-          .from('conversations')
-          .update({ assigned_agent_id: config.handoffAgentId })
-          .eq('id', conversationId)
-          .is('assigned_agent_id', null)
-      }
-      await notifyAiAlert(db, {
-        accountId, conversationId, contactId, type: 'ai_handoff',
-        title: 'AI handoff: perlu diambil alih',
-        body: summary.slice(0, 300),
-        recipientUserId: config.handoffAgentId,
+      await performHandoff(db, {
+        accountId, conversationId, contactId, configOwnerUserId, config, now,
+        summary: keywordHit
+          ? `Dialihkan otomatis: pesan mengandung frasa "${keywordHit}". ${summary}`
+          : summary,
+        // Mode jawab-dulu: fakta dari AI dikirim, lalu pesan pengalihan.
+        // Selain itu pesan kustom (bila ada) menggantikan teks model.
+        customerText: keywordHit && text ? text : null,
+        modelText: text || null,
+        lastMessage: inboundText ?? latestUserMessage(messages),
       })
-      // Send the empathetic reply the model wrote before the sentinel,
-      // so the customer is never met with silence on handoff.
-      if (text) {
-        try {
-          await engineSendText({
-            accountId,
-            userId: configOwnerUserId,
-            conversationId,
-            contactId,
-            text,
-            aiGenerated: true,
-          })
-        } catch (sendErr) {
-          console.error('[ai auto-reply] handoff reply send failed:', sendErr)
-        }
-      }
       scheduleLeadAnalysis(db, { accountId, conversationId, contactId, configOwnerUserId, config, messages, persona, handedOff: true })
       return
     }
@@ -414,6 +434,132 @@ export async function dispatchInboundToAiReply(
     })
   } catch (err) {
     console.error('[ai auto-reply] dispatch failed:', err)
+  }
+}
+
+
+/**
+ * Satu pintu pengalihan AI -> CS (model, kata kunci, jawab-dulu):
+ * jeda AI sesuai pengaturan, antrean Butuh CS, penugasan, notifikasi
+ * in-app, pesan ke pelanggan, dan notifikasi WhatsApp ke nomor CS
+ * (sekali per pengalihan). Tidak pernah throw.
+ */
+async function performHandoff(
+  db: ReturnType<typeof supabaseAdmin>,
+  args: {
+    accountId: string; conversationId: string; contactId: string
+    configOwnerUserId: string; config: AiConfig; now: Date
+    summary: string
+    /** Teks fakta AI yang dikirim sebelum pesan pengalihan. */
+    customerText: string | null
+    /** Teks model; dipakai bila tidak ada pesan pengalihan kustom. */
+    modelText?: string | null
+    lastMessage?: string | null
+  },
+): Promise<void> {
+  const settings: HandoffSettings = args.config.handoffSettings ?? {
+    keywords: null, answerFirst: false, message: null, pauseMode: 'manual',
+    notifyEnabled: false, notifyNumber: null, dashboardUrl: null,
+  }
+  const pausedUntil = handoffPausedUntil(settings.pauseMode, args.now)
+  await db.from('conversations').update({
+    ai_autoreply_disabled: true,
+    ai_handoff_summary: args.summary,
+    ai_handoff_at: args.now.toISOString(),
+    ai_handoff_taken_at: null,
+    ai_paused_until: pausedUntil?.toISOString() ?? null,
+  }).eq('id', args.conversationId)
+  if (args.config.handoffAgentId) {
+    await db.from('conversations')
+      .update({ assigned_agent_id: args.config.handoffAgentId })
+      .eq('id', args.conversationId).is('assigned_agent_id', null)
+  }
+  await notifyAiAlert(db, {
+    accountId: args.accountId, conversationId: args.conversationId,
+    contactId: args.contactId, type: 'ai_handoff',
+    title: 'Butuh CS: percakapan dialihkan dari AI',
+    body: args.summary.slice(0, 300),
+    recipientUserId: args.config.handoffAgentId,
+  })
+
+  // Placeholder {nama}/{cs}/{nomor} untuk pesan pengalihan.
+  const [{ data: contact }, csProfile] = await Promise.all([
+    db.from('contacts').select('name, phone').eq('id', args.contactId).maybeSingle(),
+    args.config.handoffAgentId
+      ? db.from('profiles').select('full_name').eq('user_id', args.config.handoffAgentId).maybeSingle()
+      : Promise.resolve({ data: null }),
+  ])
+  const transferText = settings.message?.trim()
+    ? renderHandoffMessage(settings.message, {
+        nama: contact?.name, cs: csProfile.data?.full_name, nomor: contact?.phone,
+      })
+    : args.customerText
+      ? renderHandoffMessage(null, { nama: contact?.name })
+      : args.modelText || renderHandoffMessage(null, { nama: contact?.name })
+
+  for (const text of [args.customerText, transferText]) {
+    if (!text) continue
+    try {
+      await engineSendText({
+        accountId: args.accountId, userId: args.configOwnerUserId,
+        conversationId: args.conversationId, contactId: args.contactId,
+        text, aiGenerated: true,
+      })
+    } catch (sendErr) {
+      console.error('[ai auto-reply] handoff reply send failed:', sendErr)
+    }
+  }
+
+  await notifyCsOnWhatsApp(db, args, settings, contact)
+}
+
+/** Notifikasi WA ke nomor CS khusus, sekali per pengalihan (dedupe
+ *  lewat ai_handoff_notified_at yang diklaim kondisional). */
+async function notifyCsOnWhatsApp(
+  db: ReturnType<typeof supabaseAdmin>,
+  args: { accountId: string; conversationId: string; now: Date; lastMessage?: string | null },
+  settings: HandoffSettings,
+  contact: { name?: string | null; phone?: string | null } | null,
+): Promise<void> {
+  const to = settings.notifyEnabled ? normalizeNotifyNumber(settings.notifyNumber) : null
+  if (!to) return
+  try {
+    const { data: claimed } = await db.from('conversations')
+      .update({ ai_handoff_notified_at: args.now.toISOString() })
+      .eq('id', args.conversationId)
+      .or(`ai_handoff_notified_at.is.null,ai_handoff_notified_at.lt.${args.now.toISOString()}`)
+      .select('id')
+    if (!claimed || claimed.length === 0) return // sudah dinotifikasi
+
+    const base = (settings.dashboardUrl?.trim() ||
+      process.env.NEXT_PUBLIC_SITE_URL || '').replace(/\/$/, '')
+    const link = base ? `\nBuka percakapan: ${base}/inbox?c=${args.conversationId}` : ''
+    const text =
+      `Butuh CS: percakapan dialihkan dari AI.\n` +
+      `Pelanggan: ${contact?.name || '-'} (${contact?.phone || '-'})\n` +
+      `Pesan terakhir: ${(args.lastMessage || '-').slice(0, 300)}${link}`
+
+    const { data: config } = await db.from('whatsapp_config')
+      .select('*').eq('account_id', args.accountId).maybeSingle()
+    if (!config) throw new Error('whatsapp_config tidak ada')
+    const row = config as WhatsAppConfigRow
+    if (configTransport(row) === 'openwa') {
+      const openWa = await resolveOpenWaForConversation(db, row, args.conversationId)
+      if (!openWa) throw new Error('OpenWA belum lengkap')
+      await openWaSendText(openWa, { to, text })
+    } else {
+      if (!row.phone_number_id || !row.access_token) throw new Error('Meta belum lengkap')
+      const { decrypt } = await import('@/lib/whatsapp/encryption')
+      await sendTextMessage({
+        phoneNumberId: row.phone_number_id,
+        accessToken: decrypt(row.access_token), to, text,
+      })
+    }
+  } catch (err) {
+    // Gagal kirim: lepas klaim agar pengalihan berikutnya bisa mencoba.
+    await db.from('conversations')
+      .update({ ai_handoff_notified_at: null }).eq('id', args.conversationId)
+    console.error('[ai auto-reply] CS WhatsApp notify failed:', err)
   }
 }
 

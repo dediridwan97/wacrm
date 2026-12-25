@@ -6,6 +6,7 @@
 // whether the account is on OpenAI or Anthropic.
 // ============================================================
 
+import type { HandoffSettings } from './handoff-settings'
 import type {
   OperatingHoursSchedule,
   OutsideHoursMode,
@@ -47,6 +48,8 @@ export interface AiConfig {
   operatingHours?: OperatingHoursSchedule
   outsideHoursMode?: OutsideHoursMode
   outsideHoursMessage?: string | null
+  /** Pengalihan ke CS (menu Butuh CS, migrasi 087). */
+  handoffSettings?: HandoffSettings
 }
 
 /** A single conversation turn in the shape both providers accept. */
