@@ -314,4 +314,9 @@ html[data-mode="light"] {
   html {
     @apply font-sans;
   }
-}
+}* { scrollbar-width: thin; scrollbar-color: transparent transparent; }
+*:hover { scrollbar-color: rgba(120,120,120,.35) transparent; }
+*::-webkit-scrollbar { width: 6px; height: 6px; }
+*::-webkit-scrollbar-thumb { background: transparent; border-radius: 999px; }
+*:hover::-webkit-scrollbar-thumb { background: rgba(120,120,120,.35); }
+*::-webkit-scrollbar-track { background: transparent; }
