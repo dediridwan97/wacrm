@@ -20,6 +20,7 @@ import { openWaSendText } from '@/lib/whatsapp/openwa'
 import {
   configTransport,
   openWaConfigFromRow,
+  resolveOpenWaForConversation,
   OPENWA_CAMPAIGN_DISABLED_MESSAGE,
   type WhatsAppConfigRow,
 } from '@/lib/whatsapp/transport'
@@ -138,7 +139,7 @@ async function sendViaMeta(input: SendInput): Promise<{ whatsapp_message_id: str
   if (transport === 'openwa' && input.kind === 'template') {
     throw new Error(OPENWA_CAMPAIGN_DISABLED_MESSAGE)
   }
-  const openWa = transport === 'openwa' ? openWaConfigFromRow(row) : null
+  const openWa = transport === 'openwa' ? await resolveOpenWaForConversation(db, row, input.conversationId) : null
   if (transport === 'openwa' && !openWa) {
     throw new Error('Konfigurasi OpenWA belum lengkap di Pengaturan WhatsApp')
   }
