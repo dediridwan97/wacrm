@@ -974,7 +974,7 @@ export function MessageThread({
   // pattern under the user's eye.
   if (!conversation || !contact) {
     return (
-      <div className={cn("flex flex-1 flex-col items-center justify-center", DOODLE_BG_CLASSES)}>
+      <div className={cn("relative isolate flex h-full min-h-0 flex-1 flex-col items-center justify-center", DOODLE_BG_CLASSES)}>
         <div className="flex h-16 w-16 items-center justify-center rounded-full bg-[var(--wa-date)] shadow-sm">
           <MessageSquare className="h-8 w-8 text-muted-foreground" />
         </div>
@@ -1008,10 +1008,10 @@ export function MessageThread({
     // clipped and the hover toolbar overlaps the Tags panel. Letting the
     // root shrink lets the bubbles' break-words / max-w caps apply.
     // Issue #257.
-    <div className={cn("flex min-w-0 flex-1 flex-col", DOODLE_BG_CLASSES)}>
+    <div className={cn("relative isolate flex h-full min-h-0 min-w-0 flex-1 flex-col", DOODLE_BG_CLASSES)}>
       {/* Header — solid card surface sits on top of the doodle so the
           name/avatar/dropdowns stay legible. */}
-      <div className="flex min-h-[59px] items-center justify-between gap-2 bg-[var(--wa-header)] px-3 py-2 sm:px-4">
+      <div className="relative z-10 flex min-h-[59px] shrink-0 items-center justify-between gap-2 bg-[var(--wa-header)] px-3 py-2 sm:px-4">
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           {/* Back-to-list button — mobile only. Hidden on lg+ where the
               conversation list is always visible next to the thread. */}
@@ -1191,7 +1191,7 @@ export function MessageThread({
       </div>
 
       {/* Messages Area */}
-      <div ref={scrollRef} className="flex-1 overflow-y-auto px-[6%] py-4 max-lg:px-4">
+      <div ref={scrollRef} className="relative z-10 min-h-0 flex-1 overflow-y-auto px-[6%] py-4 max-lg:px-4">
         {loading ? (
           <div className="flex items-center justify-center py-12">
             <div className="h-5 w-5 animate-spin rounded-full border-2 border-primary border-t-transparent" />

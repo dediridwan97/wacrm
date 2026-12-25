@@ -554,7 +554,7 @@ export function MessageComposer({
   // ---- Render --------------------------------------------------------
 
   return (
-    <div className="bg-[var(--wa-composer)] px-3 py-2 sm:px-4">
+    <div className="relative z-10 shrink-0 bg-[var(--wa-composer)] px-3 py-2 sm:px-4">
       {replyTo && (
         <div className="mb-2">
           <ReplyQuote
