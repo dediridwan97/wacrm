@@ -105,6 +105,12 @@ export function AiConfig() {
   });
   const [outsideMode, setOutsideMode] = useState<OutsideHoursMode>('message');
   const [outsideMessage, setOutsideMessage] = useState('');
+  const [fallbackProvider, setFallbackProvider] = useState<string>('');
+  const [fallbackModel, setFallbackModel] = useState('');
+  const [fallbackBaseUrl, setFallbackBaseUrl] = useState('');
+  const [fallbackKey, setFallbackKey] = useState('');
+  const [fallbackKeyEdited, setFallbackKeyEdited] = useState(false);
+  const [hasStoredFallbackKey, setHasStoredFallbackKey] = useState(false);
 
   // Guard keyed on the account (not a bare boolean) so an in-place
   // account switch — ownership transfer, multi-account membership —
@@ -152,6 +158,12 @@ export function AiConfig() {
         setHasStoredEmbeddingsKey(Boolean(data.has_embeddings_key));
         setEmbeddingsKey(data.has_embeddings_key ? MASKED_KEY : '');
         setEmbeddingsKeyEdited(false);
+        setFallbackProvider(data.fallback_provider ?? '');
+        setFallbackModel(data.fallback_model ?? '');
+        setFallbackBaseUrl(data.fallback_base_url ?? '');
+        setHasStoredFallbackKey(Boolean(data.has_fallback_key));
+        setFallbackKey(data.has_fallback_key ? MASKED_KEY : '');
+        setFallbackKeyEdited(false);
       }
     } catch {
       toast.error(t('loadFailed'));
@@ -210,6 +222,10 @@ export function AiConfig() {
     operating_hours: operatingHours,
     outside_hours_mode: outsideMode,
     outside_hours_message: outsideMessage.trim() || null,
+    fallback_provider: fallbackProvider || null,
+    fallback_model: fallbackModel.trim() || null,
+    fallback_base_url: fallbackProvider === 'openai_compatible' ? fallbackBaseUrl.trim() : null,
+    fallback_api_key: fallbackKeyEdited ? fallbackKey.trim() : undefined,
   });
 
   const handleTest = async () => {
@@ -517,6 +533,52 @@ export function AiConfig() {
                 })}
               </p>
             </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="text-base">{t('fallbackTitle')}</CardTitle>
+            <CardDescription>{t('fallbackDesc')}</CardDescription>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="space-y-2">
+                <Label>{t('provider')}</Label>
+                <Select value={fallbackProvider || '__none__'} onValueChange={(v) => setFallbackProvider(!v || v === '__none__' ? '' : v)} disabled={disabled}>
+                  <SelectTrigger><SelectValue /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="__none__">{t('fallbackNone')}</SelectItem>
+                    <SelectItem value="openai">{PROVIDER_LABEL.openai}</SelectItem>
+                    <SelectItem value="anthropic">{PROVIDER_LABEL.anthropic}</SelectItem>
+                    <SelectItem value="openai_compatible">{t('providerOpenAiCompatible')}</SelectItem>
+                    <SelectItem value="meta_muse">{t('providerMetaMuse')}</SelectItem>
+                    <SelectItem value="gemini">{t('providerGemini')}</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {fallbackProvider && (
+                <div className="space-y-2">
+                  <Label htmlFor="ai-fallback-model">{t('model')}</Label>
+                  <Input id="ai-fallback-model" value={fallbackModel} onChange={(e) => setFallbackModel(e.target.value)} placeholder={AI_PROVIDER_DEFAULT_MODEL[fallbackProvider as AiProvider]} disabled={disabled} />
+                </div>
+              )}
+              {fallbackProvider === 'openai_compatible' && (
+                <div className="space-y-2">
+                  <Label htmlFor="ai-fallback-base-url">{t('baseUrl')}</Label>
+                  <Input id="ai-fallback-base-url" value={fallbackBaseUrl} onChange={(e) => setFallbackBaseUrl(e.target.value)} placeholder="https://api.example.com/v1" disabled={disabled} autoComplete="off" />
+                </div>
+              )}
+            </div>
+            {fallbackProvider && (
+              <div className="space-y-2">
+                <Label htmlFor="ai-fallback-key">{t('apiKey')}</Label>
+                <Input id="ai-fallback-key" type="password" value={fallbackKey}
+                  onChange={(e) => { setFallbackKey(e.target.value); setFallbackKeyEdited(true); }}
+                  onFocus={() => { if (!fallbackKeyEdited && hasStoredFallbackKey) { setFallbackKey(''); setFallbackKeyEdited(true); } }}
+                  placeholder={KEY_PLACEHOLDER[fallbackProvider as AiProvider]} disabled={disabled} autoComplete="off" />
+              </div>
+            )}
           </CardContent>
         </Card>
 
