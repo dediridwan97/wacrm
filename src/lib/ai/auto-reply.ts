@@ -43,6 +43,7 @@ import {
   HOT_HANDOFF_MESSAGE, UNKNOWN_HANDOFF_MESSAGE, logUnansweredReport,
   looksUncertain, shouldHotHandoff,
 } from './unanswered'
+import { enqueuePendingReply, processDuePendingReplies, shouldEnqueueRetry, type PendingRow } from './pending-replies'
 import { openWaSendText } from '@/lib/whatsapp/openwa'
 import { sendTextMessage } from '@/lib/whatsapp/meta-api'
 import {
@@ -71,7 +72,11 @@ interface DispatchArgs {
   inboundImage?: InboundImage
   /** Injectable clock for operating-hours tests. */
   now?: Date
+  /** Retry dari antrean pending: jangan enqueue ulang, laporkan outcome. */
+  isPendingRetry?: boolean
 }
+
+export type AiDispatchOutcome = 'sent' | 'skipped' | 'failed_retryable' | 'failed'
 
 /**
  * AI auto-reply for a freshly-arrived inbound message.
@@ -94,7 +99,7 @@ interface DispatchArgs {
  */
 export async function dispatchInboundToAiReply(
   args: DispatchArgs,
-): Promise<void> {
+): Promise<AiDispatchOutcome> {
   const {
     accountId,
     conversationId,
@@ -110,7 +115,7 @@ export async function dispatchInboundToAiReply(
     const db = supabaseAdmin()
 
     const config = await loadAiConfig(accountId)
-    if (!config || !config.autoReplyEnabled) return
+    if (!config || !config.autoReplyEnabled) return 'skipped'
 
     // Deterministic, user-configured responders win over the LLM — the
     // caller already excludes messages a Flow consumed. Message-level
@@ -158,8 +163,8 @@ export async function dispatchInboundToAiReply(
     )
     deterministicWins = keywordChecks.some(Boolean)
 
-    if (convRes.error || !conv) return
-    if (conv.assigned_agent_id) return // a human owns this thread
+    if (convRes.error || !conv) return 'skipped'
+    if (conv.assigned_agent_id) return 'skipped' // a human owns this thread
     if (conv.ai_autoreply_disabled) {
       // Jeda berdurasi (menu Butuh CS): antrean yang belum diambil CS
       // kembali ke AI setelah jedanya habis. Sudah diambil/ditugaskan
@@ -175,7 +180,7 @@ export async function dispatchInboundToAiReply(
           ai_handoff_at: null, ai_paused_until: null,
         }).eq('id', conversationId)
         conv.ai_autoreply_disabled = false
-      } else return // handed off / turned off here
+      } else return 'skipped' // handed off / turned off here
     }
 
     // Lead hot prospek (skor >= 70): langsung ke manusia, sekali per
@@ -191,7 +196,7 @@ export async function dispatchInboundToAiReply(
         customerText: null, modelText: HOT_HANDOFF_MESSAGE,
         lastMessage: inboundText ?? latestUserMessage(messages),
       })
-      return
+      return 'sent'
     }
 
     // Kata/topik pengalihan tambahan dari menu Butuh CS menang atas
@@ -208,12 +213,12 @@ export async function dispatchInboundToAiReply(
         customerText: null, // pesan pengalihan baku/kustom
         lastMessage: inboundText ?? latestUserMessage(messages),
       })
-      return
+      return 'skipped'
     }
-    if (deterministicWins) return
+    if (deterministicWins) return 'skipped'
     // Cheap early-out; the authoritative cap check is the atomic claim
     // below (this read can race a concurrent inbound).
-    if (config.autoReplyMaxPerConversation > 0 && conv.ai_reply_count >= config.autoReplyMaxPerConversation) return // 0 = unlimited
+    if (config.autoReplyMaxPerConversation > 0 && conv.ai_reply_count >= config.autoReplyMaxPerConversation) return 'skipped' // 0 = unlimited
 
     // Operating-hours gate: outside service hours the AI does not
     // answer. What happens instead is the account's choice — a
@@ -230,10 +235,10 @@ export async function dispatchInboundToAiReply(
         config,
         now,
       })
-      return
+      return 'skipped'
     }
 
-    if (messages.length === 0 && !inboundImage) return
+    if (messages.length === 0 && !inboundImage) return 'skipped'
 
     // Account-wide throttle on the shared BYO key. The per-conversation
     // cap bounds one thread; this bounds a burst across many threads (a
@@ -248,7 +253,7 @@ export async function dispatchInboundToAiReply(
       console.warn(
         `[ai auto-reply] account ${accountId} hit the per-account rate limit — skipping this inbound.`,
       )
-      return
+      return 'skipped'
     }
 
     // Every gate has passed — we're committed to attempting a reply, so
@@ -307,12 +312,30 @@ export async function dispatchInboundToAiReply(
       persona,
     })
 
-    const { text, handoff, unknown, usage } = await generateReply({
-      config,
-      systemPrompt,
-      messages: visionMessages,
-      maxOutputTokens: 512,
-    })
+    let generated
+    try {
+      generated = await generateReply({
+        config,
+        systemPrompt,
+        messages: visionMessages,
+        maxOutputTokens: 512,
+      })
+    } catch (genErr) {
+      // Provider down (429/5xx/timeout): antrekan, dibalas cron setelah pulih.
+      if (shouldEnqueueRetry(genErr)) {
+        if (!args.isPendingRetry) {
+          await enqueuePendingReply(db, {
+            accountId, conversationId, contactId, configOwnerUserId,
+            inboundMessageId: inboundMessageId ?? null,
+            inboundText: inboundText ?? latestUserMessage(messages),
+            error: genErr, now,
+          })
+        }
+        return 'failed_retryable'
+      }
+      throw genErr
+    }
+    const { text, handoff, unknown, usage } = generated
 
     // Record token spend on the account's BYO key. Fire-and-forget so it
     // never adds latency to the customer-facing send: `logAiUsage`
@@ -361,14 +384,14 @@ export async function dispatchInboundToAiReply(
         lastMessage: inboundText ?? latestUserMessage(messages),
       })
       scheduleLeadAnalysis(db, { accountId, conversationId, contactId, configOwnerUserId, config, messages, persona, handedOff: true })
-      return
+      return 'sent'
     }
 
     if (
       inboundMessageId &&
       (await hasNewerInbound(db, conversationId, inboundMessageId))
     ) {
-      return
+      return 'skipped'
     }
 
     // Atomically claim a reply slot: the cap check + increment happen in
@@ -389,9 +412,9 @@ export async function dispatchInboundToAiReply(
       // service role, or the migration not applied. Log it loudly: a
       // silent return makes "auto-reply never fires" undiagnosable.
       console.error('[ai auto-reply] claim_ai_reply_slot failed:', claimErr)
-      return
+      return 'skipped'
     }
-    if (claimed !== true) return
+    if (claimed !== true) return 'skipped'
 
     const mediaMatch = text.match(/\[\[KIRIM:([a-z0-9][a-z0-9_-]*)\]\]/)
     // Dedupe: same package media only once per conversation, unless
@@ -465,9 +488,28 @@ export async function dispatchInboundToAiReply(
       messages: [...messages, { role: 'assistant', content: text }],
       persona, handedOff: false,
     })
+    return 'sent'
   } catch (err) {
     console.error('[ai auto-reply] dispatch failed:', err)
+    return 'failed'
   }
+}
+
+/** Cron: balas antrean pending yang provider-nya sudah pulih. */
+export async function processAiPendingReplies(now: Date = new Date()) {
+  return processDuePendingReplies(async (row: PendingRow) => {
+    if (!row.config_owner_user_id) return 'skipped'
+    return dispatchInboundToAiReply({
+      accountId: row.account_id,
+      conversationId: row.conversation_id,
+      contactId: row.contact_id,
+      configOwnerUserId: row.config_owner_user_id,
+      inboundMessageId: row.inbound_message_id ?? undefined,
+      inboundText: row.inbound_text ?? undefined,
+      now,
+      isPendingRetry: true,
+    })
+  }, now)
 }
 
 
