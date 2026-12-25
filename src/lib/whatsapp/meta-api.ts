@@ -535,8 +535,15 @@ export async function sendMediaMessage(
   const { phoneNumberId, accessToken, to, accountId, kind, link, caption, filename, contextMessageId } = args
   if (!link) throw new Error('sendMediaMessage requires a link.')
 
+  // Forwarding an inbound message: its media_url is our auth-gated
+  // proxy path, which Meta cannot fetch. The path carries Meta's own
+  // media id, and media uploaded to this WABA can be re-sent by id —
+  // that is exactly how a forward should go out.
+  const proxyMediaId = link.match(/^\/api\/whatsapp\/media\/([^/?#]+)$/)?.[1]
   // Meta 400s on audio captions/filenames; only documents take a filename.
-  const media: Record<string, unknown> = { link: await resolveMetaMediaLink(link, accountId) }
+  const media: Record<string, unknown> = proxyMediaId
+    ? { id: decodeURIComponent(proxyMediaId) }
+    : { link: await resolveMetaMediaLink(link, accountId) }
   if (caption && kind !== 'audio') media.caption = caption
   if (kind === 'document' && filename) media.filename = filename
 
