@@ -648,9 +648,9 @@ export function MessageComposer({
         </div>
       ) : (
         <div className="flex flex-wrap items-end gap-2 sm:gap-3">
-          {/* Action buttons. On mobile this group wraps to its own row
-              below the textarea (basis-full + order-2) so the input gets
-              the full width; on sm+ it sits inline before the textarea. */}
+          {/* Action buttons. Order: mobile = input, send (right), icons row
+              below (basis-full + order-3); sm+ = icons, input flex-1,
+              send on the right. */}
           <div className="order-3 flex w-fit basis-full items-center gap-0 rounded-full bg-black/[0.04] px-1 py-0.5 sm:order-1 sm:basis-auto sm:gap-0.5 sm:px-1.5 sm:py-1 dark:bg-white/[0.06]">
           {/* Emoji picker — inserts into the draft, WA Web style. */}
           <DropdownMenu>
@@ -798,16 +798,22 @@ export function MessageComposer({
             )}
           />
 
-          <GatedButton
-            size="sm"
-            canAct={!readOnly}
-            gateReason={tGate("reasons.sendMessages")}
-            disabled={!text.trim() || sessionExpired || sending}
-            onClick={handleSend}
-            className="order-2 h-12 w-12 shrink-0 rounded-full bg-[var(--wa-green)] p-0 text-white hover:bg-[var(--wa-green)] hover:brightness-110 disabled:opacity-40 sm:order-3"
-          >
-            <Send className="h-5 w-5" />
-          </GatedButton>
+          {/* Send button always on the right of the input (mobile + desktop).
+              The order classes must sit on this wrapper div, not the button:
+              GatedButton renders a wrapping span, so the flex item is the
+              span/div and order on the inner button would be ignored. */}
+          <div className="order-2 shrink-0 sm:order-3">
+            <GatedButton
+              size="sm"
+              canAct={!readOnly}
+              gateReason={tGate("reasons.sendMessages")}
+              disabled={!text.trim() || sessionExpired || sending}
+              onClick={handleSend}
+              className="h-12 w-12 shrink-0 rounded-full bg-[var(--wa-green)] p-0 text-white hover:bg-[var(--wa-green)] hover:brightness-110 disabled:opacity-40"
+            >
+              <Send className="h-5 w-5" />
+            </GatedButton>
+          </div>
         </div>
       )}
 
