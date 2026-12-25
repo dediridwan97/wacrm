@@ -223,6 +223,9 @@ export interface Conversation {
   ai_next_action?: string | null;
   ai_handoff_reason?: string | null;
   ai_last_analyzed_at?: string | null;
+  /** Perangkat OpenWA terakhir yang dihubungi kontak (migrasi 086). */
+  whatsapp_device_id?: string | null;
+  openwa_session_id?: string | null;
 }
 
 // ============================================================
