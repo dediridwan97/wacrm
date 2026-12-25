@@ -123,11 +123,12 @@ interface SidebarProps {
   /** Controlled on mobile by the Header's hamburger button. Ignored on lg+. */
   open?: boolean;
   onClose?: () => void;
+  collapsed?: boolean;
 }
 
 import { useTranslations } from "next-intl";
 
-export function Sidebar({ open = false, onClose }: SidebarProps) {
+export function Sidebar({ open = false, onClose, collapsed = false }: SidebarProps) {
   const t = useTranslations("Sidebar");
   const pathname = usePathname();
   const { profile, profileLoading, account, accountRole, signOut } = useAuth();
@@ -196,7 +197,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
           "transition-transform duration-200 ease-out will-change-transform",
           open ? "translate-x-0" : "-translate-x-full",
           // Desktop: static, always visible — reset all the mobile framing.
-          "lg:static lg:z-0 lg:w-68 lg:translate-x-0 lg:transition-none",
+          collapsed ? "lg:static lg:z-0 lg:w-[76px] lg:translate-x-0" : "lg:static lg:z-0 lg:w-68 lg:translate-x-0",
         )}
         aria-label={t("primaryNav")}
       >
@@ -207,7 +208,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
             <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
               <MessageSquare className="h-4 w-4" />
             </div>
-            <span className="text-lg font-semibold text-foreground">
+            <span className={cn("text-lg font-semibold text-foreground", collapsed && "lg:hidden")}>
               {t("title")}
             </span>
           </Link>
@@ -256,7 +257,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                     )}
                   >
                     <item.icon className="h-5 w-5 shrink-0" />
-                    <span className="flex-1">{t(item.labelKey as string)}</span>
+                    <span className={cn("flex-1", collapsed && "lg:hidden")}>{t(item.labelKey as string)}</span>
                     {item.beta && (
                       <span
                         aria-label={t("beta")}
@@ -315,7 +316,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                     )}
                   >
                     <item.icon className="h-5 w-5 shrink-0" />
-                    {t(item.labelKey as string)}
+                    <span className={cn(collapsed && "lg:hidden")}>{t(item.labelKey as string)}</span>
                   </Link>
                 </li>
               );
@@ -375,7 +376,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                     "U"}
                 </AvatarFallback>
               </Avatar>
-              <div className="min-w-0 flex-1">
+              <div className={cn("min-w-0 flex-1", collapsed && "lg:hidden")}>
                 <p className="truncate text-sm font-medium text-foreground">
                   {profile?.full_name ?? t("defaultUser")}
                 </p>
