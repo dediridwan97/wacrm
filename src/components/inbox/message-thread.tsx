@@ -27,6 +27,9 @@ import {
   RefreshCw,
   PanelRightOpen,
   PanelRightClose,
+  Forward,
+  Pin,
+  X,
 } from "lucide-react";
 import { format, isToday, isYesterday, differenceInHours } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
@@ -41,6 +44,17 @@ import {
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { MessageBubble } from "./message-bubble";
 import { MessageActions } from "./message-actions";
+import { ForwardDialog } from "./forward-dialog";
+import {
+  EMPTY_PREFS,
+  MESSAGE_PREFS_KEY,
+  hideMessage,
+  parseMessagePrefs,
+  togglePinned,
+  toggleStarred,
+  unhideMessage,
+  type MessagePrefs,
+} from "@/lib/inbox/message-prefs";
 import { MediaLightbox } from "./media-lightbox";
 import { collectMediaGallery } from "@/lib/media/gallery";
 import {
@@ -191,6 +205,7 @@ export function MessageThread({
   const locale = useLocale();
   const tTimer = useTranslations("Inbox.sessionTimer");
   const tQuote = useTranslations("Inbox.replyQuote");
+  const tActions = useTranslations("Inbox.actions");
 
   const { user } = useAuth();
   const { getPresence, getRow, now } = usePresence();
@@ -258,6 +273,29 @@ export function MessageThread({
     }, 700);
   }, [isRefreshing, onRefresh]);
   const [replyTo, setReplyTo] = useState<ReplyDraft | null>(null);
+  // WhatsApp-style per-device prefs (star/pin/delete-for-me) + forward
+  // and multi-select state. Prefs persist in localStorage only — the
+  // Cloud API has no such concepts (see lib/inbox/message-prefs).
+  const [prefs, setPrefs] = useState<MessagePrefs>(EMPTY_PREFS);
+  const [forwardMessages, setForwardMessages] = useState<Message[] | null>(null);
+  const [selectedIds, setSelectedIds] = useState<Set<string> | null>(null);
+  useEffect(() => {
+    setPrefs(parseMessagePrefs(window.localStorage.getItem(MESSAGE_PREFS_KEY)));
+  }, []);
+  const updatePrefs = useCallback(
+    (fn: (p: MessagePrefs) => MessagePrefs) => {
+      setPrefs((prev) => {
+        const next = fn(prev);
+        try {
+          window.localStorage.setItem(MESSAGE_PREFS_KEY, JSON.stringify(next));
+        } catch {
+          // Storage full/blocked — prefs still apply for this session.
+        }
+        return next;
+      });
+    },
+    [],
+  );
   // Which attachment the media viewer is showing. Lives here rather than in
   // the bubble so the viewer can page through every image/video in the
   // thread (issue #373). Paired with the conversation it belongs to and read
@@ -536,6 +574,8 @@ export function MessageThread({
   // a quote pulled from conversation A shouldn't bleed into conversation B.
   useEffect(() => {
     setReplyTo(null);
+    setSelectedIds(null);
+    setForwardMessages(null);
   }, [conversationId]);
 
   // Reset the server-side unread_count to 0 whenever an unread count
@@ -989,7 +1029,12 @@ export function MessageThread({
   }
 
   const displayName = contact.name || contactHandle(contact);
-  const messageGroups = groupMessagesByDate(messages);
+  const visibleMessages = messages.filter((m) => !prefs.hidden.includes(m.id));
+  const messageGroups = groupMessagesByDate(visibleMessages);
+  const pinnedMessageId = prefs.pinned[conversation.id];
+  const pinnedMessage = pinnedMessageId
+    ? messages.find((m) => m.id === pinnedMessageId)
+    : undefined;
   const currentStatus = STATUS_OPTIONS.find(
     (s) => s.value === conversation.status
   );
@@ -1190,6 +1235,28 @@ export function MessageThread({
         </div>
       </div>
 
+      {pinnedMessage && (
+        <button
+          type="button"
+          onClick={() =>
+            document
+              .getElementById(`msg-${pinnedMessage.id}`)
+              ?.scrollIntoView({ behavior: "smooth", block: "center" })
+          }
+          className="relative z-10 flex shrink-0 items-center gap-2 border-b border-black/5 bg-[var(--wa-header)] px-4 py-2 text-left dark:border-white/10"
+        >
+          <Pin className="h-3.5 w-3.5 shrink-0 text-[var(--wa-green,#25d366)]" />
+          <span className="min-w-0">
+            <span className="block text-[11px] font-medium text-[var(--wa-green,#25d366)]">
+              {tActions("pinnedMessage")}
+            </span>
+            <span className="block truncate text-xs text-[var(--wa-muted)]">
+              {buildReplyPreview(pinnedMessage, tQuote)}
+            </span>
+          </span>
+        </button>
+      )}
+
       {/* Messages Area */}
       <div ref={scrollRef} className="relative z-10 min-h-0 flex-1 overflow-y-auto px-[6%] py-4 max-lg:px-4">
         {loading ? (
@@ -1248,13 +1315,45 @@ export function MessageThread({
                       void postReaction(msg.id, next);
                     };
                     return (
+                      <div key={msg.id} id={`msg-${msg.id}`}>
                       <MessageActions
-                        key={msg.id}
                         message={msg}
                         onReply={() => handleStartReply(msg)}
                         onReact={(emoji) => {
                           if (emoji) void postReaction(msg.id, emoji);
                         }}
+                        onForward={() => setForwardMessages([msg])}
+                        starred={prefs.starred.includes(msg.id)}
+                        onToggleStar={() =>
+                          updatePrefs((p) => toggleStarred(p, msg.id))
+                        }
+                        pinned={pinnedMessageId === msg.id}
+                        onTogglePin={() =>
+                          updatePrefs((p) =>
+                            togglePinned(p, conversation.id, msg.id),
+                          )
+                        }
+                        onDeleteForMe={() => {
+                          updatePrefs((p) => hideMessage(p, msg.id));
+                          toast(tActions("deletedForMe"), {
+                            action: {
+                              label: tActions("undo"),
+                              onClick: () =>
+                                updatePrefs((p) => unhideMessage(p, msg.id)),
+                            },
+                          });
+                        }}
+                        selecting={selectedIds !== null}
+                        selected={selectedIds?.has(msg.id) ?? false}
+                        onToggleSelect={() =>
+                          setSelectedIds((prev) => {
+                            const next = new Set(prev ?? []);
+                            if (next.has(msg.id)) next.delete(msg.id);
+                            else next.add(msg.id);
+                            return next;
+                          })
+                        }
+                        onStartSelect={() => setSelectedIds(new Set([msg.id]))}
                       >
                         <MessageBubble
                           message={msg}
@@ -1267,8 +1366,10 @@ export function MessageThread({
                           reactions={msgReactions}
                           onToggleReaction={handlePillToggle}
                           onOpenMedia={handleMediaChange}
+                          starred={prefs.starred.includes(msg.id)}
                         />
                       </MessageActions>
+                      </div>
                     );
                   })}
                 </div>
@@ -1296,6 +1397,41 @@ export function MessageThread({
             onAssignChange(conversation.id, patch.assigned_agent_id ?? null);
           }
         }}
+      />
+
+      {selectedIds !== null && (
+        <div className="relative z-10 flex shrink-0 items-center gap-2 bg-[var(--wa-header)] px-4 py-2">
+          <button
+            type="button"
+            aria-label={tActions("cancelSelect")}
+            onClick={() => setSelectedIds(null)}
+            className="flex h-8 w-8 items-center justify-center rounded-full hover:bg-muted"
+          >
+            <X className="h-4 w-4" />
+          </button>
+          <span className="flex-1 text-sm">
+            {tActions("selectedCount", { count: selectedIds.size })}
+          </span>
+          <Button
+            size="sm"
+            disabled={selectedIds.size === 0}
+            onClick={() => {
+              setForwardMessages(
+                visibleMessages.filter((m) => selectedIds.has(m.id)),
+              );
+              setSelectedIds(null);
+            }}
+          >
+            <Forward className="mr-1.5 h-4 w-4" />
+            {tActions("forward")}
+          </Button>
+        </div>
+      )}
+
+      <ForwardDialog
+        messages={forwardMessages}
+        currentConversationId={conversation.id}
+        onClose={() => setForwardMessages(null)}
       />
 
       {/* Composer */}

@@ -20,6 +20,7 @@ import {
   ExternalLink,
   Phone,
   Copy,
+  Star,
   type LucideIcon,
 } from "lucide-react";
 import { format } from "date-fns";
@@ -53,6 +54,8 @@ interface MessageBubbleProps {
    * stays inline and non-clickable.
    */
   onOpenMedia?: (messageId: string) => void;
+  /** Starred on this device (local pref, not a WhatsApp state). */
+  starred?: boolean;
 }
 
 /**
@@ -175,6 +178,8 @@ function MessageContent({
   /** Outbound bubbles sit on the primary fill — badges must invert. */
   isAgent: boolean;
   onOpenMedia?: (messageId: string) => void;
+  /** Starred on this device (local pref, not a WhatsApp state). */
+  starred?: boolean;
 }) {
   // Passed to the media bubbles as a no-arg callback; `undefined` when the
   // parent wired up no viewer, which is what makes them non-clickable.
@@ -375,6 +380,7 @@ export function MessageBubble({
   reactions,
   onToggleReaction,
   onOpenMedia,
+  starred,
 }: MessageBubbleProps) {
   const t = useTranslations("Inbox.bubble");
 
@@ -430,6 +436,9 @@ export function MessageBubble({
               <Sparkles className="h-2.5 w-2.5" />
               {t("aiBadge")}
             </span>
+          )}
+          {starred && (
+            <Star className="h-3 w-3 fill-amber-400 text-amber-400" aria-hidden />
           )}
           <span
             className={cn(
