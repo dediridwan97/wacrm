@@ -139,3 +139,83 @@ async function finish(db: Db, id: string, status: string, now: Date, attempts?: 
     ...(attempts !== undefined ? { attempts } : {}),
   }).eq('id', id)
 }
+
+export const BACKFILL_MIN_AGE_MINUTES = 2
+export const BACKFILL_WINDOW_HOURS = 24
+
+export function isBackfillCandidate(args: {
+  lastMessageAt: string | null; lastSenderType: string | null
+  assignedAgentId: string | null; autoreplyDisabled: boolean | null
+  handoffTakenAt: string | null; status: string | null; now: Date
+}): boolean {
+  if (!args.lastMessageAt || args.lastSenderType !== 'customer') return false
+  if (args.assignedAgentId || args.autoreplyDisabled || args.handoffTakenAt) return false
+  if (args.status === 'closed') return false
+  const age = args.now.getTime() - new Date(args.lastMessageAt).getTime()
+  return age >= BACKFILL_MIN_AGE_MINUTES * 60_000 &&
+    age <= BACKFILL_WINDOW_HOURS * 3_600_000
+}
+
+/**
+ * Sweep pemulihan: percakapan yang pesan terakhirnya inbound >2 menit
+ * (dalam 24 jam), AI autoreply aktif, belum diambil manusia/handoff,
+ * dan belum punya antrean -> diantrekan untuk dibalas cron. Menangkap
+ * pesan yang hilang saat provider down sebelum antrean retry ada.
+ */
+export async function backfillUnansweredConversations(
+  now: Date = new Date(), limit = 20,
+): Promise<{ scanned: number; enqueued: number }> {
+  const db = supabaseAdmin()
+  const out = { scanned: 0, enqueued: 0 }
+  const { data: configs, error: cfgErr } = await db.from('ai_configs')
+    .select('account_id, created_by')
+    .eq('is_active', true).eq('auto_reply_enabled', true)
+  if (cfgErr || !configs?.length) return out
+  const ownerByAccount = new Map(configs.map((c) => [c.account_id as string, c.created_by as string | null]))
+  const since = new Date(now.getTime() - BACKFILL_WINDOW_HOURS * 3_600_000).toISOString()
+  const until = new Date(now.getTime() - BACKFILL_MIN_AGE_MINUTES * 60_000).toISOString()
+  const { data: convs, error } = await db.from('conversations')
+    .select('id, account_id, contact_id, user_id, status, assigned_agent_id, ai_autoreply_disabled, ai_handoff_taken_at, last_message_at, last_message_text')
+    .in('account_id', [...ownerByAccount.keys()])
+    .neq('status', 'closed')
+    .is('assigned_agent_id', null)
+    .eq('ai_autoreply_disabled', false)
+    .is('ai_handoff_taken_at', null)
+    .gte('last_message_at', since).lte('last_message_at', until)
+    .order('last_message_at', { ascending: true })
+    .limit(100)
+  if (error) { console.error('[ai pending] backfill scan failed:', error); return out }
+  for (const conv of convs ?? []) {
+    if (out.enqueued >= limit) break
+    out.scanned++
+    const { data: last } = await db.from('messages')
+      .select('id, message_id, sender_type, content_text, created_at')
+      .eq('conversation_id', conv.id)
+      .order('created_at', { ascending: false }).limit(1).maybeSingle()
+    if (!last || !isBackfillCandidate({
+      lastMessageAt: last.created_at, lastSenderType: last.sender_type,
+      assignedAgentId: conv.assigned_agent_id,
+      autoreplyDisabled: conv.ai_autoreply_disabled,
+      handoffTakenAt: conv.ai_handoff_taken_at, status: conv.status, now,
+    })) continue
+    const inboundId = (last.message_id as string | null) ?? (last.id as string)
+    // Sudah pernah diantrekan (status apa pun) -> jangan ulang tiap cron.
+    const { data: existing } = await db.from('ai_pending_replies')
+      .select('id').eq('conversation_id', conv.id)
+      .in('inbound_message_id', [inboundId, last.id as string]).limit(1)
+    if (existing?.length) continue
+    const owner = (conv.user_id as string | null) ?? ownerByAccount.get(conv.account_id as string)
+    if (!owner) continue
+    const { error: insErr } = await db.from('ai_pending_replies').insert({
+      account_id: conv.account_id, conversation_id: conv.id,
+      contact_id: conv.contact_id, config_owner_user_id: owner,
+      inbound_message_id: inboundId,
+      inbound_text: (last.content_text as string | null) ?? conv.last_message_text,
+      attempts: 0, next_retry_at: now.toISOString(), status: 'pending',
+      last_error: 'backfill:unanswered',
+    })
+    if (!insErr) out.enqueued++
+    else if (insErr.code !== '23505') console.error('[ai pending] backfill enqueue failed:', insErr)
+  }
+  return out
+}
