@@ -8,9 +8,17 @@ import {
   normalizeConversations,
 } from "@/lib/inbox/conversations";
 import { applyInboxFilter, type InboxFilter } from "@/lib/inbox/inbox-filters";
+import {
+  ALL_DEVICES,
+  DEVICE_STORAGE_KEY,
+  deviceForConversation,
+  matchesDevice,
+  mergeInboxDevices,
+  type InboxDevice,
+} from "@/lib/inbox/device-filter";
 import { cn } from "@/lib/utils";
 import type { Conversation, ConversationStatus, Tag } from "@/types";
-import { Search, ChevronDown, X, SquarePen } from "lucide-react";
+import { Search, ChevronDown, X, SquarePen, Smartphone } from "lucide-react";
 import { format, isToday, isYesterday } from "date-fns";
 import { useLocale, useTranslations } from "next-intl";
 import { getDateLocale } from "@/i18n/date-locale";
@@ -88,6 +96,63 @@ export function ConversationList({
   const [tags, setTags] = useState<Tag[]>([]);
   const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
   const [selectedCompany, setSelectedCompany] = useState<string | null>(null);
+  // Switcher perangkat: "all" atau OpenWA session id. Pilihan disimpan
+  // di localStorage dan dipulihkan setelah mount (hindari mismatch SSR).
+  const [devices, setDevices] = useState<InboxDevice[]>([]);
+  const [selectedDevice, setSelectedDevice] = useState<string>(ALL_DEVICES);
+
+  useEffect(() => {
+    try {
+      const stored = localStorage.getItem(DEVICE_STORAGE_KEY);
+      if (stored) setSelectedDevice(stored);
+    } catch { /* private mode */ }
+  }, []);
+
+  const selectDevice = useCallback((sessionId: string) => {
+    setSelectedDevice(sessionId);
+    try { localStorage.setItem(DEVICE_STORAGE_KEY, sessionId); } catch { /* abaikan */ }
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    (async () => {
+      try {
+        const res = await fetch("/api/whatsapp/devices");
+        if (res.ok) {
+          const data = await res.json();
+          if (!cancelled) setDevices(mergeInboxDevices(data.devices ?? [], []));
+          return;
+        }
+        throw new Error(String(res.status));
+      } catch {
+        // Gateway/API gagal: jatuh ke tabel whatsapp_devices (RLS member).
+        const supabase = createClient();
+        const { data } = await supabase
+          .from("whatsapp_devices")
+          .select("id, session_id, name, phone, active");
+        if (!cancelled && data) setDevices(mergeInboxDevices([], data));
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [resyncToken]);
+
+  // Pilihan tersimpan yang perangkatnya sudah tidak ada -> kembali Semua.
+  useEffect(() => {
+    if (devices.length > 0 && selectedDevice !== ALL_DEVICES &&
+        !devices.some((d) => d.sessionId === selectedDevice)) {
+      selectDevice(ALL_DEVICES);
+    }
+  }, [devices, selectedDevice, selectDevice]);
+
+  const unreadByDevice = useMemo(() => {
+    const m = new Map<string, number>();
+    for (const c of conversations) {
+      if (!c.unread_count) continue;
+      const d = deviceForConversation(c, devices);
+      if (d) m.set(d.sessionId, (m.get(d.sessionId) ?? 0) + c.unread_count);
+    }
+    return m;
+  }, [conversations, devices]);
 
   // Keep the latest callback in a ref so the fetch effect below can
   // have a stable, empty-dep identity. Previously the fetch useCallback
@@ -176,6 +241,9 @@ export function ConversationList({
 
   const filtered = useMemo(() => {
     let result = applyInboxFilter(conversations, filter, now);
+    if (selectedDevice !== ALL_DEVICES) {
+      result = result.filter((c) => matchesDevice(c, selectedDevice, devices));
+    }
 
     // Contact-based filters (tags via OR logic, exact company match).
     if (selectedTagIds.length > 0 || selectedCompany !== null) {
@@ -198,7 +266,7 @@ export function ConversationList({
     }
 
     return result;
-  }, [conversations, filter, now, search, selectedTagIds, selectedCompany]);
+  }, [conversations, filter, now, search, selectedTagIds, selectedCompany, selectedDevice, devices]);
 
   const toggleTag = useCallback((id: string) => {
     setSelectedTagIds((prev) =>
@@ -236,6 +304,38 @@ export function ConversationList({
     <div className="flex h-full w-full flex-col border-r border-[var(--wa-border)] bg-[var(--wa-panel)] text-[var(--wa-text)] lg:w-[380px] xl:w-[420px]">
       {/* Search + Filter */}
       <div className="space-y-2 px-3 pb-2 pt-3">
+        {devices.length > 0 && (
+          <div className="flex gap-1 overflow-x-auto pb-1" role="tablist" aria-label={t("allDevices")}>
+            {[{ sessionId: ALL_DEVICES, name: t("allDevices") }, ...devices].map((d) => {
+              const selected = selectedDevice === d.sessionId;
+              const unread = d.sessionId === ALL_DEVICES
+                ? conversations.reduce((n, c) => n + (c.unread_count || 0), 0)
+                : unreadByDevice.get(d.sessionId) ?? 0;
+              return (
+                <button
+                  key={d.sessionId}
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => selectDevice(d.sessionId)}
+                  className={cn(
+                    "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full px-3 text-xs font-medium transition-colors",
+                    selected
+                      ? "bg-[var(--wa-badge)] text-white"
+                      : "bg-[var(--wa-search)] text-[var(--wa-muted)] hover:text-[var(--wa-text)]"
+                  )}
+                >
+                  <Smartphone className="h-3.5 w-3.5" />
+                  <span className="max-w-28 truncate">{d.name}</span>
+                  {unread > 0 && (
+                    <span className={cn("flex h-5 min-w-5 items-center justify-center rounded-full px-1 text-[11px] font-semibold", selected ? "bg-white/25 text-white" : "bg-[var(--wa-badge)] text-white")}>
+                      {unread}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        )}
         <div className="flex items-center gap-2">
           <div className="relative min-w-0 flex-1">
             <Search className="absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--wa-muted)]" />
@@ -429,7 +529,7 @@ export function ConversationList({
           </div>
         ) : filtered.length === 0 ? (
           <div className="px-4 py-12 text-center">
-            <p className="text-sm text-muted-foreground">{t("noConversations")}</p>
+            <p className="text-sm text-muted-foreground">{selectedDevice !== ALL_DEVICES ? t("noConversationsDevice") : t("noConversations")}</p>
           </div>
         ) : (
           <div className="flex flex-col">
@@ -439,6 +539,7 @@ export function ConversationList({
                 conversation={conv}
                 isActive={conv.id === activeConversationId}
                 onSelect={handleSelect}
+                device={devices.length > 1 ? deviceForConversation(conv, devices) : null}
                 t={t}
               />
             ))}
@@ -453,6 +554,7 @@ interface ConversationItemProps {
   conversation: Conversation;
   isActive: boolean;
   onSelect: (conversation: Conversation) => void;
+  device: InboxDevice | null;
   t: ReturnType<typeof useTranslations>;
 }
 
@@ -460,6 +562,7 @@ function ConversationItem({
   conversation,
   isActive,
   onSelect,
+  device,
   t,
 }: ConversationItemProps) {
   const dateLocale = getDateLocale(useLocale());
@@ -506,8 +609,16 @@ function ConversationItem({
       {/* Content */}
       <div className="min-w-0 flex-1 border-b border-[var(--wa-border)] py-3">
         <div className="flex items-center justify-between gap-2">
-          <span className="truncate text-base font-normal text-[var(--wa-text)]">
-            {displayName}
+          <span className="flex min-w-0 items-center gap-1.5">
+            <span className="truncate text-base font-normal text-[var(--wa-text)]">
+              {displayName}
+            </span>
+            {device && (
+              <span className="inline-flex shrink-0 items-center gap-0.5 rounded-full bg-[var(--wa-search)] px-1.5 py-0.5 text-[10px] font-medium text-[var(--wa-muted)]" title={device.phone ?? device.name}>
+                <Smartphone className="h-3 w-3" />
+                <span className="max-w-20 truncate">{device.name}</span>
+              </span>
+            )}
           </span>
           <span className={cn("shrink-0 text-xs", conversation.unread_count > 0 ? "font-medium text-[var(--wa-badge)]" : "text-[var(--wa-muted)]")}>{timeAgo}</span>
         </div>
