@@ -6,8 +6,9 @@
 // processMessage di api/whatsapp/webhook/route.ts.
 //
 // Perbedaan jujur dari jalur Meta:
-// - Media masuk tidak diunduh/dicerminkan (OpenWA mengirim base64
-//   inline); caption/teksnya dicatat, media_url kosong.
+// - Media masuk tidak disimpan/dicerminkan (OpenWA mengirim base64
+//   inline); caption/teksnya dicatat, media_url kosong, dan base64
+//   gambar/stiker diteruskan sekali ke AI vision.
 // - Tidak ada interactive_reply_id (tombol dirender sebagai teks).
 // - Grup/status/channel/fromMe diabaikan di mapOpenWaInbound.
 // ============================================================
@@ -174,7 +175,7 @@ export async function processOpenWaEvent(
     }).catch((err) => console.error('[openwa automations] dispatch failed:', err));
   }
 
-  if (!contentConsumed && inbound.text.trim()) {
+  if (!contentConsumed && (inbound.text.trim() || inbound.mediaKind)) {
     await dispatchInboundToAiReply({
       accountId,
       conversationId,
@@ -182,6 +183,14 @@ export async function processOpenWaEvent(
       configOwnerUserId,
       inboundMessageId: inbound.messageId,
       inboundText: inbound.text,
+      inboundImage: inbound.mediaKind
+        ? {
+            kind: inbound.mediaKind,
+            mimeType: inbound.mediaMimeType,
+            base64: inbound.mediaBase64,
+            caption: inbound.text,
+          }
+        : undefined,
     });
   }
 

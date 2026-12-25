@@ -223,6 +223,9 @@ export interface MappedInbound {
   pushName: string | null;
   timestampSeconds: number;
   mediaMimeType: string | null;
+  /** Inline base64 for image/sticker, for AI vision. Not stored. */
+  mediaBase64: string | null;
+  mediaKind: 'image' | 'sticker' | null;
 }
 
 /**
@@ -230,8 +233,9 @@ export interface MappedInbound {
  * Mengembalikan null untuk yang sengaja diabaikan: pesan dari diri
  * sendiri (fromMe), grup, status/channel, pengirim @lid tanpa nomor
  * (kecuali senderPhone tersedia), dan tipe tanpa isi yang bisa
- * ditampilkan. Media masuk tidak diunduh (OpenWA mengirim base64
- * inline yang besar); caption/teksnya tetap dicatat.
+ * ditampilkan. Media masuk tidak disimpan (OpenWA mengirim base64
+ * inline yang besar); caption/teksnya dicatat dan base64 gambar/
+ * stiker diteruskan sekali ke AI vision, tidak ke database.
  */
 export function mapOpenWaInbound(
   evt: OpenWaWebhookEvent
@@ -254,7 +258,11 @@ export function mapOpenWaInbound(
 
   const type = typeof d.type === 'string' ? d.type : 'text';
   const body = typeof d.body === 'string' ? d.body : '';
-  const media = (d.media ?? null) as { mimetype?: string } | null;
+  const media = (d.media ?? null) as {
+    mimetype?: string;
+    data?: string;
+    base64?: string;
+  } | null;
   const contact = (d.contact ?? null) as {
     name?: string;
     pushName?: string;
@@ -287,6 +295,16 @@ export function mapOpenWaInbound(
     timestampSeconds:
       typeof d.timestamp === 'number' ? d.timestamp : Math.floor(Date.now() / 1000),
     mediaMimeType: media?.mimetype ?? null,
+    mediaBase64:
+      type === 'image' || type === 'sticker'
+        ? (typeof media?.data === 'string' && media.data
+            ? media.data
+            : typeof media?.base64 === 'string' && media.base64
+              ? media.base64
+              : null)
+        : null,
+    mediaKind:
+      type === 'sticker' ? 'sticker' : type === 'image' ? 'image' : null,
   };
 }
 
