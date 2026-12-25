@@ -80,11 +80,24 @@ export async function POST(request: Request) {
 
   after(async () => {
     try {
+      let gateway = null;
+      if (config.openwa_base_url && config.openwa_api_key) {
+        try {
+          gateway = {
+            baseUrl: config.openwa_base_url,
+            apiKey: decrypt(config.openwa_api_key),
+            sessionId: evt.sessionId,
+          };
+        } catch {
+          gateway = null;
+        }
+      }
       await processOpenWaEvent(
         supabaseAdmin(),
         config.account_id,
         config.user_id,
-        evt
+        evt,
+        gateway
       );
     } catch (err) {
       console.error('[openwa webhook] processing failed:', err);
