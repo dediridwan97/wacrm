@@ -109,6 +109,8 @@ export interface GenerateResult {
   text: string
   /** True when the model asked to hand off to a human (auto-reply mode). */
   handoff: boolean
+  /** True when the model emitted [[TIDAK_PAHAM]] (unknown question). */
+  unknown?: boolean
   /** Provider token usage for this call, or null when unavailable. */
   usage: AiUsage | null
 }

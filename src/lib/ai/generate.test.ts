@@ -74,6 +74,7 @@ describe('parseGeneration', () => {
     expect(parseGeneration('Hello there')).toEqual({
       text: 'Hello there',
       handoff: false,
+      unknown: false,
       usage: null,
     })
   })
@@ -82,12 +83,20 @@ describe('parseGeneration', () => {
     expect(parseGeneration('[[HANDOFF]]')).toEqual({
       text: '',
       handoff: true,
+      unknown: false,
       usage: null,
     })
     expect(parseGeneration('Let me get a human [[HANDOFF]]')).toEqual({
       text: 'Let me get a human',
       handoff: true,
+      unknown: false,
       usage: null,
+    })
+  })
+
+  it('detects + strips the unknown sentinel as handoff', () => {
+    expect(parseGeneration('Afwan kak [[TIDAK_PAHAM]]')).toEqual({
+      text: 'Afwan kak', handoff: true, unknown: true, usage: null,
     })
   })
 
@@ -96,6 +105,7 @@ describe('parseGeneration', () => {
     expect(parseGeneration('Hi', usage)).toEqual({
       text: 'Hi',
       handoff: false,
+      unknown: false,
       usage,
     })
   })
@@ -120,6 +130,7 @@ describe('generateReply — OpenAI', () => {
     expect(res).toEqual({
       text: 'Sure — happy to help!',
       handoff: false,
+      unknown: false,
       usage: { promptTokens: 42, completionTokens: 8, totalTokens: 50 },
     })
     const [url, opts] = fetchMock.mock.calls[0]
@@ -179,6 +190,7 @@ describe('generateReply — Anthropic', () => {
     expect(res).toEqual({
       text: 'Hi there!',
       handoff: false,
+      unknown: false,
       usage: { promptTokens: 30, completionTokens: 6, totalTokens: 36 },
     })
     const [url, opts] = fetchMock.mock.calls[0]
@@ -251,6 +263,7 @@ describe('generateReply — OpenAI-compatible', () => {
     expect(result).toEqual({
       text: 'Gateway reply',
       handoff: false,
+      unknown: false,
       usage: { promptTokens: 12, completionTokens: 4, totalTokens: 16 },
     })
     const [url, opts] = fetchMock.mock.calls[0]

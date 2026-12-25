@@ -5,7 +5,7 @@ import {
   type ChatMessage,
   type GenerateResult,
 } from './types'
-import { GEMINI_BASE_URL, HANDOFF_SENTINEL, META_MUSE_BASE_URL, aiRequestTimeoutMs } from './defaults'
+import { GEMINI_BASE_URL, HANDOFF_SENTINEL, META_MUSE_BASE_URL, UNKNOWN_SENTINEL, aiRequestTimeoutMs } from './defaults'
 import { generateOpenAi } from './providers/openai'
 import { generateOpenAiCompatible } from './providers/openai-compatible'
 import { generateAnthropic } from './providers/anthropic'
@@ -85,7 +85,8 @@ export function parseGeneration(
   raw: string,
   usage: AiUsage | null = null,
 ): GenerateResult {
-  const handoff = raw.includes(HANDOFF_SENTINEL)
-  const text = raw.split(HANDOFF_SENTINEL).join('').trim()
-  return { text, handoff, usage }
+  const unknown = raw.includes(UNKNOWN_SENTINEL)
+  const handoff = unknown || raw.includes(HANDOFF_SENTINEL)
+  const text = raw.split(HANDOFF_SENTINEL).join('').split(UNKNOWN_SENTINEL).join('').trim()
+  return { text, handoff, unknown, usage }
 }

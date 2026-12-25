@@ -39,6 +39,10 @@ import {
   renderHandoffMessage,
   type HandoffSettings,
 } from './handoff-settings'
+import {
+  HOT_HANDOFF_MESSAGE, UNKNOWN_HANDOFF_MESSAGE, logUnansweredReport,
+  looksUncertain, shouldHotHandoff,
+} from './unanswered'
 import { openWaSendText } from '@/lib/whatsapp/openwa'
 import { sendTextMessage } from '@/lib/whatsapp/meta-api'
 import {
@@ -129,7 +133,7 @@ export async function dispatchInboundToAiReply(
           .limit(50),
         db
           .from('conversations')
-          .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count, ai_sent_media_codes, ai_paused_until, ai_handoff_taken_at, last_message_text')
+          .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count, ai_sent_media_codes, ai_paused_until, ai_handoff_taken_at, last_message_text, ai_lead_score, ai_hot_handoff_at')
           .eq('id', conversationId)
           .maybeSingle(),
         buildConversationContext(db, conversationId),
@@ -172,6 +176,22 @@ export async function dispatchInboundToAiReply(
         }).eq('id', conversationId)
         conv.ai_autoreply_disabled = false
       } else return // handed off / turned off here
+    }
+
+    // Lead hot prospek (skor >= 70): langsung ke manusia, sekali per
+    // percakapan (klaim ai_hot_handoff_at kondisional = dedupe).
+    if (shouldHotHandoff({
+      score: conv.ai_lead_score, alreadyHandedOffAt: conv.ai_hot_handoff_at,
+      assignedAgentId: conv.assigned_agent_id,
+      autoreplyDisabled: conv.ai_autoreply_disabled,
+    }) && await claimHotHandoff(db, conversationId, now)) {
+      await performHandoff(db, {
+        accountId, conversationId, contactId, configOwnerUserId, config, now,
+        summary: `Lead hot prospek (skor ${conv.ai_lead_score}) dialihkan langsung ke manusia.`,
+        customerText: null, modelText: HOT_HANDOFF_MESSAGE,
+        lastMessage: inboundText ?? latestUserMessage(messages),
+      })
+      return
     }
 
     // Kata/topik pengalihan tambahan dari menu Butuh CS menang atas
@@ -287,7 +307,7 @@ export async function dispatchInboundToAiReply(
       persona,
     })
 
-    const { text, handoff, usage } = await generateReply({
+    const { text, handoff, unknown, usage } = await generateReply({
       config,
       systemPrompt,
       messages: visionMessages,
@@ -308,7 +328,18 @@ export async function dispatchInboundToAiReply(
       usage,
     })
 
-    if (handoff || !text || keywordHit) {
+    // Tidak paham: sentinel model, atau pengetahuan kosong dan balasan
+    // hanya menunda/mengecek. Langsung dialihkan + dicatat di Laporan AI.
+    const question = inboundText ?? latestUserMessage(messages)
+    const uncertain = !keywordHit && !handoff && knowledge.length === 0 &&
+      looksUncertain(text) && question.trim().length >= 8
+    if (unknown || uncertain || (handoff && !text) || !text) {
+      await logUnansweredReport(db, {
+        accountId, conversationId, contactId, question,
+        reason: unknown ? 'tidak_paham' : uncertain ? 'tanpa_pengetahuan' : 'tanpa_jawaban',
+      })
+    }
+    if (handoff || unknown || uncertain || !text || keywordHit) {
       // Model tidak bisa/tidak boleh menjawab, atau frasa pengalihan
       // cocok (mode jawab-dulu): jeda AI di thread ini, rutekan ke CS,
       // catat ringkasan, beri tahu pelanggan + CS.
@@ -320,11 +351,13 @@ export async function dispatchInboundToAiReply(
         accountId, conversationId, contactId, configOwnerUserId, config, now,
         summary: keywordHit
           ? `Dialihkan otomatis: pesan mengandung frasa "${keywordHit}". ${summary}`
-          : summary,
+          : unknown || uncertain
+            ? `Pertanyaan tidak dipahami AI, dialihkan ke manusia dan dicatat di Laporan AI: "${question.slice(0, 200)}". ${summary}`
+            : summary,
         // Mode jawab-dulu: fakta dari AI dikirim, lalu pesan pengalihan.
         // Selain itu pesan kustom (bila ada) menggantikan teks model.
         customerText: keywordHit && text ? text : null,
-        modelText: text || null,
+        modelText: unknown || uncertain ? UNKNOWN_HANDOFF_MESSAGE : text || null,
         lastMessage: inboundText ?? latestUserMessage(messages),
       })
       scheduleLeadAnalysis(db, { accountId, conversationId, contactId, configOwnerUserId, config, messages, persona, handedOff: true })
@@ -564,6 +597,17 @@ async function notifyCsOnWhatsApp(
 }
 
 
+/** Klaim dedupe pengalihan lead hot: hanya pemenang yang mengalihkan. */
+async function claimHotHandoff(
+  db: ReturnType<typeof supabaseAdmin>, conversationId: string, now: Date,
+): Promise<boolean> {
+  const { data } = await db.from('conversations')
+    .update({ ai_hot_handoff_at: now.toISOString() })
+    .eq('id', conversationId).is('ai_hot_handoff_at', null)
+    .select('id')
+  return !!data && data.length > 0
+}
+
 async function handleOutsideOperatingHours(
   db: ReturnType<typeof supabaseAdmin>,
   args: {
@@ -728,6 +772,27 @@ async function analyzeLeadBestEffort(
       intel, dealThreshold: args.config.aiDealThreshold,
       handoffReason: args.handedOff ? (intel.handoffReason ?? 'AI handed off to a human') : intel.handoffReason,
     })
+    // Baru menjadi hot prospek: segera alihkan ke manusia (sekali saja).
+    if (!args.handedOff && intel.leadScore >= 70) {
+      const now = new Date()
+      const { data: conv } = await db.from('conversations')
+        .select('assigned_agent_id, ai_autoreply_disabled, ai_hot_handoff_at')
+        .eq('id', args.conversationId).maybeSingle()
+      if (conv && shouldHotHandoff({
+        score: intel.leadScore, alreadyHandedOffAt: conv.ai_hot_handoff_at,
+        assignedAgentId: conv.assigned_agent_id,
+        autoreplyDisabled: conv.ai_autoreply_disabled,
+      }) && await claimHotHandoff(db, args.conversationId, now)) {
+        await performHandoff(db, {
+          accountId: args.accountId, conversationId: args.conversationId,
+          contactId: args.contactId, configOwnerUserId: args.configOwnerUserId,
+          config: args.config, now,
+          summary: `Lead hot prospek (skor ${intel.leadScore}) dialihkan langsung ke manusia. ${intel.summary || ''}`.trim(),
+          customerText: null, modelText: HOT_HANDOFF_MESSAGE,
+          lastMessage: latestUserMessage(args.messages),
+        })
+      }
+    }
   } catch (err) {
     console.error('[ai lead-intelligence] analysis failed (reply unaffected):', err)
   }

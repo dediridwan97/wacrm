@@ -42,6 +42,10 @@ export const GEMINI_MODELS = [
  */
 export const HANDOFF_SENTINEL = '[[HANDOFF]]'
 
+/** Sentinel: pertanyaan tidak dipahami / tidak tercakup pengetahuan.
+ *  Langsung dialihkan ke manusia dan dicatat di menu Laporan AI. */
+export const UNKNOWN_SENTINEL = '[[TIDAK_PAHAM]]'
+
 /** Cap on generated reply length — keeps WhatsApp replies short and
  *  bounds token spend on the caller's own key. */
 export const MAX_OUTPUT_TOKENS = 1024
@@ -97,7 +101,7 @@ export function buildSystemPrompt(args: {
 
   if (mode === 'auto_reply') {
     parts.push(
-      `You are replying automatically with no human in the loop. Hand off only when the customer explicitly asks for a human or a supervisor, or the request cannot be helped at all from the business context, knowledge excerpts, and conversation. When handing off, first write a short empathetic reply in the business voice (apologize if they are upset, say it will be passed on), then put ${HANDOFF_SENTINEL} on its own final line; the reply text is sent to the customer before the human takes over. A complaint alone, without asking for a human, is answered empathetically without handing off. If you can answer part of the question from those sources, answer that part and say the rest will be checked with the team — do not hand off just because one detail is missing. Never guess missing facts. If the customer insists on a definite answer about something unknown (repeatedly demands certainty after you said it will be checked), do not argue or guess: write a short polite reply saying it must be confirmed directly by the team, then hand off immediately with the sentinel.`,
+      `You are replying automatically with no human in the loop. Hand off when the customer explicitly asks for a human or a supervisor, or the request cannot be helped at all from the business context, knowledge excerpts, and conversation. UNKNOWN RULE: if you do not understand the customer's question, or its main point is not covered by the knowledge excerpts, business context, and conversation, do NOT guess and do NOT say you will check repeatedly — write one short polite sentence saying it will be passed to the team so it is answered correctly, then put ${UNKNOWN_SENTINEL} on its own final line. Greetings and small talk you understand are answered normally without the sentinel. When handing off, first write a short empathetic reply in the business voice (apologize if they are upset, say it will be passed on), then put ${HANDOFF_SENTINEL} on its own final line; the reply text is sent to the customer before the human takes over. A complaint alone, without asking for a human, is answered empathetically without handing off. If you can answer the main point from those sources but one minor detail is missing, answer the main point and say that detail will be confirmed; if the main point itself is unknown, use the UNKNOWN RULE above instead of a partial guess. Never guess missing facts. If the customer insists on a definite answer about something unknown (repeatedly demands certainty after you said it will be checked), do not argue or guess: write a short polite reply saying it must be confirmed directly by the team, then hand off immediately with the sentinel.`,
     )
   }
 
@@ -118,7 +122,7 @@ export function buildSystemPrompt(args: {
   if (knowledge && knowledge.length > 0) {
     const fallback =
       mode === 'auto_reply'
-        ? `if they don't cover the question, check the business context above; if neither covers it, do not guess — say you will check with the team, and hand off with exactly ${HANDOFF_SENTINEL} only if you cannot help at all`
+        ? `if they don't cover the question, check the business context above; if neither covers its main point, do not guess — hand off immediately with exactly ${UNKNOWN_SENTINEL} as instructed above`
         : "if they don't cover the question, don't guess — say you'll check and follow up"
     parts.push(
       'Knowledge base — excerpts from the business\'s own documentation, retrieved for this question. ' +
