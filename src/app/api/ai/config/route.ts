@@ -41,7 +41,7 @@ export async function GET() {
       // `api_key` is selected only to derive `has_key` — it is stripped
       // out below and never returned to the client.
       .select(
-        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, api_key, embeddings_api_key, cs_system_prompt, sales_system_prompt, lead_intelligence_enabled, ai_deal_threshold, operating_hours_enabled, operating_timezone, operating_hours, outside_hours_mode, outside_hours_message',
+        'provider, model, base_url, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, api_key, embeddings_api_key, cs_system_prompt, sales_system_prompt, lead_intelligence_enabled, ai_deal_threshold, operating_hours_enabled, operating_timezone, operating_hours, outside_hours_mode, outside_hours_message, fallback_provider, fallback_model, fallback_base_url, fallback_api_key_encrypted',
       )
       .eq('account_id', accountId)
       .maybeSingle()
@@ -57,11 +57,12 @@ export async function GET() {
     if (!data) return NextResponse.json({ configured: false })
     // The keys are selected only to derive the has_* flags; neither is
     // returned to the client.
-    const { api_key, embeddings_api_key, ...safe } = data
+    const { api_key, embeddings_api_key, fallback_api_key_encrypted, ...safe } = data
     return NextResponse.json({
       configured: true,
       has_key: !!api_key,
       has_embeddings_key: !!embeddings_api_key,
+      has_fallback_key: !!fallback_api_key_encrypted,
       ...safe,
     })
   } catch (err) {
@@ -178,10 +179,21 @@ export async function POST(request: Request) {
         : ''
     const clearEmbeddingsKey = body.embeddings_api_key === null
 
+    // Model cadangan (089): hanya disentuh bila form mengirim field-nya.
+    // fallback_provider kosong/null = hapus cadangan.
+    const fallbackProvided = 'fallback_provider' in body
+    const fallbackProviderRaw = typeof body.fallback_provider === 'string' ? body.fallback_provider.trim() : ''
+    const fallbackModel = typeof body.fallback_model === 'string' ? body.fallback_model.trim() : ''
+    const fallbackBaseRaw = typeof body.fallback_base_url === 'string' ? body.fallback_base_url.trim() : ''
+    const rawFallbackKey = typeof body.fallback_api_key === 'string' ? body.fallback_api_key.trim() : ''
+    if (fallbackProvided && fallbackProviderRaw && !['openai','anthropic','openai_compatible','meta_muse','gemini'].includes(fallbackProviderRaw)) {
+      return bad(t('ai.providerInvalid'))
+    }
+
     // Reuse the stored key when the form didn't send a fresh one.
     const { data: existing } = await supabaseAdmin()
       .from('ai_configs')
-      .select('id, provider, model, base_url, api_key')
+      .select('id, provider, model, base_url, api_key, fallback_provider, fallback_model, fallback_base_url, fallback_api_key_encrypted')
       .eq('account_id', accountId)
       .maybeSingle()
 
@@ -299,6 +311,51 @@ export async function POST(request: Request) {
       shared.embeddings_api_key = encrypt(rawEmbeddingsKey)
     } else if (clearEmbeddingsKey) {
       shared.embeddings_api_key = null
+    }
+
+    if (fallbackProvided) {
+      if (!fallbackProviderRaw) {
+        shared.fallback_provider = null
+        shared.fallback_model = null
+        shared.fallback_base_url = null
+        shared.fallback_api_key_encrypted = null
+      } else {
+        const fbProvider = fallbackProviderRaw as AiProvider
+        if (!fallbackModel) return bad(t('ai.modelRequired'))
+        let fbBaseUrl: string | null = null
+        if (fbProvider === 'openai_compatible') {
+          const candidate = fallbackBaseRaw || (existing?.fallback_provider === 'openai_compatible' ? (existing.fallback_base_url ?? '') : '')
+          if (!candidate) return bad(t('ai.baseUrlRequired'))
+          try { normalizeOpenAiCompatibleBaseUrl(candidate) } catch (err) {
+            return bad(err instanceof AiError ? err.message : t('ai.baseUrlInvalid'))
+          }
+          fbBaseUrl = candidate
+        }
+        let fbKeyPlain = rawFallbackKey
+        if (!fbKeyPlain && existing?.fallback_api_key_encrypted && existing.fallback_provider === fbProvider && (existing.fallback_base_url ?? null) === fbBaseUrl) {
+          try { fbKeyPlain = decrypt(existing.fallback_api_key_encrypted) } catch { return bad(t('ai.storedKeyReenter')) }
+        }
+        if (!fbKeyPlain) return bad(t('ai.apiKeyRequired'))
+        const fbChanged = !existing || rawFallbackKey !== '' || fbProvider !== existing.fallback_provider || fallbackModel !== existing.fallback_model || fbBaseUrl !== (existing.fallback_base_url ?? null)
+        if (fbChanged) {
+          try {
+            await validateAiCredentials({
+              provider: fbProvider, model: fallbackModel, apiKey: fbKeyPlain, baseUrl: fbBaseUrl,
+              systemPrompt: null, isActive, autoReplyEnabled, autoReplyMaxPerConversation: maxPer,
+              handoffAgentId: null, embeddingsApiKey: null, csSystemPrompt: null, salesSystemPrompt: null,
+              leadIntelligenceEnabled: true, aiDealThreshold: 70,
+            })
+          } catch (err) {
+            if (err instanceof AiError) return NextResponse.json({ error: err.message, code: err.code }, { status: 400 })
+            return bad(t('ai.validateWithProviderFailed'))
+          }
+        }
+        shared.fallback_provider = fbProvider
+        shared.fallback_model = fallbackModel
+        shared.fallback_base_url = fbBaseUrl
+        if (rawFallbackKey) shared.fallback_api_key_encrypted = encrypt(rawFallbackKey)
+        else if (!existing?.fallback_api_key_encrypted) shared.fallback_api_key_encrypted = encrypt(fbKeyPlain)
+      }
     }
 
     if (existing) {
