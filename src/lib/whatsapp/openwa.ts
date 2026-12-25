@@ -226,6 +226,13 @@ export interface MappedInbound {
   /** Inline base64 for image/sticker, for AI vision. Not stored. */
   mediaBase64: string | null;
   mediaKind: 'image' | 'sticker' | null;
+  /** Chat JID as sent by gateway (@c.us/@lid), for media fetch. */
+  chatId: string;
+  hasMedia: boolean;
+  /** Inline media was shed by gateway ({ omitted: true }); fetch it. */
+  mediaOmitted: boolean;
+  /** Payload key paths only (never values), for shape debugging. */
+  mediaShape: string[];
 }
 
 /**
@@ -237,43 +244,127 @@ export interface MappedInbound {
  * inline yang besar); caption/teksnya dicatat dan base64 gambar/
  * stiker diteruskan sekali ke AI vision, tidak ke database.
  */
+type Obj = Record<string, unknown>;
+const asObj = (v: unknown): Obj | null =>
+  v && typeof v === 'object' && !Array.isArray(v) ? (v as Obj) : null;
+const str = (v: unknown): string | null =>
+  typeof v === 'string' && v.trim() ? v : null;
+
+/**
+ * OpenWA v0.41.x nests inbound media under metadata.media (stored
+ * rows) and may shed it from oversized webhooks as
+ * { omitted: true, sizeBytes }; other engines/builds put it at
+ * data.media or inside a nested message object. Collect every
+ * plausible container so vision does not silently fall back to a
+ * generic "[sticker]" text reply.
+ */
+function mediaContainers(d: Obj): { path: string; obj: Obj }[] {
+  const out: { path: string; obj: Obj }[] = [];
+  const seen = new Set<Obj>();
+  const push = (path: string, v: unknown) => {
+    const o = asObj(v);
+    if (o && !seen.has(o)) { seen.add(o); out.push({ path, obj: o }); }
+  };
+  push('data', d);
+  push('data.metadata', d.metadata);
+  push('data.message', d.message);
+  const meta = asObj(d.metadata);
+  const msg = asObj(d.message);
+  if (meta) push('data.metadata.message', meta.message);
+  if (msg) push('data.message.metadata', msg.metadata);
+  return out;
+}
+
+function findMedia(d: Obj): {
+  media: Obj | null;
+  mediaPath: string | null;
+  containers: { path: string; obj: Obj }[];
+} {
+  const containers = mediaContainers(d);
+  for (const c of containers) {
+    for (const key of ['media', 'attachment', 'file']) {
+      const m = asObj(c.obj[key]);
+      if (m) return { media: m, mediaPath: `${c.path}.${key}`, containers };
+    }
+  }
+  return { media: null, mediaPath: null, containers };
+}
+
+const BASE64_RE = /^[A-Za-z0-9+/=\s]+$/;
+function pickBase64(media: Obj | null, containers: { obj: Obj }[]): string | null {
+  const candidates: unknown[] = [];
+  if (media) candidates.push(media.data, media.base64, media.body, media.content, media.buffer, media.file);
+  for (const c of containers) candidates.push(c.obj.mediaData, c.obj.base64);
+  for (const v of candidates) {
+    const t = str(v);
+    if (!t) continue;
+    if (t.startsWith('data:')) return t;
+    // Inline media is long; a short string is a caption/filename.
+    if (t.length >= 100 && BASE64_RE.test(t)) return t;
+  }
+  return null;
+}
+
 export function mapOpenWaInbound(
   evt: OpenWaWebhookEvent
 ): MappedInbound | null {
   if (evt.event !== 'message.received') return null;
-  const d = evt.data ?? {};
-  if (d.fromMe === true || d.isGroup === true) return null;
-  if (d.kind && d.kind !== 'individual') return null;
+  const d = (evt.data ?? {}) as Obj;
+  const { media, mediaPath, containers } = findMedia(d);
+  const field = (...keys: string[]): unknown => {
+    for (const c of containers) for (const k of keys) if (c.obj[k] !== undefined) return c.obj[k];
+    return undefined;
+  };
+  if (field('fromMe') === true || field('isGroup') === true) return null;
+  const kindField = field('kind');
+  if (kindField && kindField !== 'individual') return null;
 
-  const senderPhone =
-    typeof d.senderPhone === 'string' ? d.senderPhone.replace(/[^\d]/g, '') : null;
+  const senderPhoneRaw = str(field('senderPhone'));
+  const senderPhone = senderPhoneRaw ? senderPhoneRaw.replace(/[^\d]/g, '') : null;
+  const from = str(field('from'));
+  const chatIdRaw = str(field('chatId'));
   const phone =
-    chatIdToPhone(typeof d.from === 'string' ? d.from : null) ??
-    chatIdToPhone(typeof d.chatId === 'string' ? d.chatId : null) ??
+    chatIdToPhone(from) ??
+    chatIdToPhone(chatIdRaw) ??
     (senderPhone && senderPhone.length >= 5 ? senderPhone : null);
   if (!phone) return null;
+  const chatId = chatIdRaw ?? from ?? phoneToChatId(phone);
 
-  const messageId = typeof d.id === 'string' ? d.id : '';
+  const idField = field('id', 'messageId');
+  const messageId =
+    str(idField) ?? str(asObj(idField)?._serialized) ?? '';
   if (!messageId) return null;
 
-  const type = typeof d.type === 'string' ? d.type : 'text';
-  const body = typeof d.body === 'string' ? d.body : '';
-  const media = (d.media ?? null) as {
-    mimetype?: string;
-    data?: string;
-    base64?: string;
-  } | null;
-  const contact = (d.contact ?? null) as {
-    name?: string;
-    pushName?: string;
-  } | null;
+  const type = (str(field('type', 'messageType')) ?? 'text').toLowerCase();
+  const mime =
+    str(media?.mimetype) ?? str(media?.mimeType) ?? str(media?.mime) ??
+    str(media?.contentType) ?? str(field('mimetype', 'mimeType', 'mime', 'mediaMimeType'));
+  const hasMedia =
+    containers.some((c) => c.obj.hasMedia === true) || media !== null;
+  const mediaOmitted =
+    media?.omitted === true ||
+    containers.some((c) => c.obj.omitted === true || asObj(c.obj.media)?.omitted === true);
+  const mediaBase64 = pickBase64(media, containers);
+
+  // Kind: explicit type wins; otherwise infer from MIME. WhatsApp
+  // stickers are webp and some builds label them type 'chat'.
+  const mediaKind: MappedInbound['mediaKind'] =
+    type === 'sticker'
+      ? 'sticker'
+      : type === 'image' || type === 'photo'
+        ? 'image'
+        : hasMedia && mime?.startsWith('image/webp')
+          ? 'sticker'
+          : hasMedia && mime?.startsWith('image/')
+            ? 'image'
+            : null;
 
   const contentType: MappedInbound['contentType'] =
-    type === 'image' || type === 'sticker'
+    mediaKind
       ? 'image'
       : type === 'video'
         ? 'video'
-        : type === 'audio' || type === 'voice'
+        : type === 'audio' || type === 'voice' || type === 'ptt'
           ? 'audio'
           : type === 'document'
             ? 'document'
@@ -281,30 +372,84 @@ export function mapOpenWaInbound(
               ? 'location'
               : 'text';
 
-  const text =
-    body ||
-    (contentType === 'text' ? '' : `[${type}]`);
+  const caption =
+    str(field('caption')) ??
+    (str(field('body')) && str(field('body')) !== mediaBase64 ? str(field('body')) : null);
+  const text = caption || (contentType === 'text' ? '' : `[${mediaKind ?? type}]`);
   if (!text) return null;
+
+  const contact = asObj(field('contact'));
+  const ts = field('timestamp');
+  const mediaShape = [
+    ...containers.map((c) => `${c.path}:[${Object.keys(c.obj).join(',')}]`),
+    ...(media && mediaPath ? [`${mediaPath}:[${Object.keys(media).join(',')}]`] : []),
+  ];
 
   return {
     phone,
     messageId,
     text,
     contentType,
-    pushName: contact?.pushName ?? contact?.name ?? null,
+    pushName: str(contact?.pushName) ?? str(contact?.name),
     timestampSeconds:
-      typeof d.timestamp === 'number' ? d.timestamp : Math.floor(Date.now() / 1000),
-    mediaMimeType: media?.mimetype ?? null,
-    mediaBase64:
-      type === 'image' || type === 'sticker'
-        ? (typeof media?.data === 'string' && media.data
-            ? media.data
-            : typeof media?.base64 === 'string' && media.base64
-              ? media.base64
-              : null)
-        : null,
-    mediaKind:
-      type === 'sticker' ? 'sticker' : type === 'image' ? 'image' : null,
+      typeof ts === 'number' ? ts : Math.floor(Date.now() / 1000),
+    mediaMimeType: mime,
+    mediaBase64: mediaKind ? mediaBase64 : null,
+    mediaKind,
+    chatId,
+    hasMedia,
+    mediaOmitted,
+    mediaShape,
+  };
+}
+
+/**
+ * Fetch shed/omitted inbound media from the gateway:
+ * GET /api/sessions/:sessionId/messages/:chatId/:messageId/media
+ * Answers binary bytes or JSON { data|base64, mimetype } depending
+ * on build. Best-effort: returns null on any failure.
+ */
+export async function openWaFetchMessageMedia(
+  config: OpenWaConfig,
+  args: { chatId: string; messageId: string },
+  fetchFn: FetchFn = fetch
+): Promise<{ base64: string; mimeType: string | null } | null> {
+  const base = normalizeOpenWaBaseUrl(config.baseUrl);
+  const url =
+    `${base}/api/sessions/${encodeURIComponent(config.sessionId)}` +
+    `/messages/${encodeURIComponent(args.chatId)}` +
+    `/${encodeURIComponent(args.messageId)}/media`;
+  let res: Response;
+  try {
+    res = await fetchFn(url, {
+      method: 'GET',
+      headers: { 'X-API-Key': config.apiKey, Accept: 'image/*,application/json' },
+      signal: AbortSignal.timeout(15_000),
+    });
+  } catch {
+    return null;
+  }
+  if (!res.ok) return null;
+  const ctype = res.headers.get('content-type') ?? '';
+  if (ctype.includes('application/json')) {
+    const data = (await res.json().catch(() => null)) as Obj | null;
+    if (!data) return null;
+    const inner = asObj(data.data) ?? asObj(data.media) ?? data;
+    const b64 = pickBase64(inner, [{ obj: data }]);
+    if (!b64) return null;
+    return {
+      base64: b64,
+      mimeType:
+        str(inner.mimetype) ?? str(inner.mimeType) ?? str(inner.mime) ?? null,
+    };
+  }
+  const len = Number(res.headers.get('content-length') ?? 0);
+  if (len > 16 * 1024 * 1024) return null;
+  const buf = Buffer.from(await res.arrayBuffer());
+  if (!buf.byteLength || buf.byteLength > 16 * 1024 * 1024) return null;
+  return {
+    base64: buf.toString('base64'),
+    mimeType: ctype.split(';')[0].trim() || null,
   };
 }
 

@@ -161,3 +161,68 @@ describe('openwa webhook mapping', () => {
     expect(mapOpenWaAckStatus('played')).toBeNull();
   });
 });
+
+describe('openwa vision media extraction', () => {
+  const b64 = Buffer.alloc(200, 7).toString('base64');
+  it('reads nested metadata.media sticker (v0.41 shape)', () => {
+    const m = mapOpenWaInbound({
+      event: 'message.received', sessionId: 's',
+      data: {
+        id: 'false_6281234567890@c.us_S1', from: '6281234567890@c.us',
+        chatId: '6281234567890@c.us', type: 'sticker', body: '', timestamp: 1,
+        hasMedia: true,
+        metadata: { media: { mimetype: 'image/webp', data: b64 } },
+      },
+    });
+    expect(m?.mediaKind).toBe('sticker');
+    expect(m?.mediaBase64).toBe(b64);
+    expect(m?.mediaMimeType).toBe('image/webp');
+    expect(m?.chatId).toBe('6281234567890@c.us');
+    expect(m?.mediaShape.join(' ')).toContain('data.metadata.media');
+    expect(m?.mediaShape.join(' ')).not.toContain(b64);
+  });
+  it('infers sticker from webp mime when type is chat, omitted marker kept', () => {
+    const m = mapOpenWaInbound({
+      event: 'message.received', sessionId: 's',
+      data: {
+        id: 'm2', from: '6281234567890@c.us', type: 'chat', body: '', timestamp: 1,
+        hasMedia: true,
+        metadata: { media: { mimetype: 'image/webp', omitted: true, sizeBytes: 12345 } },
+      },
+    });
+    expect(m?.mediaKind).toBe('sticker');
+    expect(m?.mediaBase64).toBeNull();
+    expect(m?.mediaOmitted).toBe(true);
+    expect(m?.text).toBe('[sticker]');
+  });
+  it('reads message-nested image media', () => {
+    const m = mapOpenWaInbound({
+      event: 'message.received', sessionId: 's',
+      data: {
+        id: 'm3', from: '6281234567890@c.us', timestamp: 1,
+        message: { type: 'image', caption: 'ini hotelnya', media: { mimeType: 'image/jpeg', base64: b64 } },
+      },
+    });
+    expect(m?.mediaKind).toBe('image');
+    expect(m?.mediaBase64).toBe(b64);
+    expect(m?.text).toBe('ini hotelnya');
+  });
+  it('fetches omitted media binary from gateway', async () => {
+    const { openWaFetchMessageMedia } = await import('./openwa');
+    const fetchFn = vi.fn(async () =>
+      new Response(Buffer.from([0x52,0x49,0x46,0x46]), { headers: { 'content-type': 'image/webp' } })
+    );
+    const got = await openWaFetchMessageMedia(config, { chatId: '6281@c.us', messageId: 'm2' }, fetchFn as never);
+    expect(got?.mimeType).toBe('image/webp');
+    expect(got?.base64).toBe(Buffer.from([0x52,0x49,0x46,0x46]).toString('base64'));
+    const [url, init] = fetchFn.mock.calls[0] as unknown as [string, RequestInit];
+    expect(url).toBe('http://localhost:2785/api/sessions/labbaikwa/messages/6281%40c.us/m2/media');
+    expect((init.headers as Record<string,string>)['X-API-Key']).toBe('owa_test_key');
+  });
+  it('fetches omitted media JSON from gateway', async () => {
+    const { openWaFetchMessageMedia } = await import('./openwa');
+    const fetchFn = vi.fn(async () => Response.json({ data: { mimetype: 'image/webp', data: b64 } }));
+    const got = await openWaFetchMessageMedia(config, { chatId: '6281@c.us', messageId: 'm2' }, fetchFn as never);
+    expect(got).toEqual({ base64: b64, mimeType: 'image/webp' });
+  });
+});

@@ -17,6 +17,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   mapOpenWaAckStatus,
   mapOpenWaInbound,
+  openWaFetchMessageMedia,
+  type OpenWaConfig,
   type OpenWaWebhookEvent,
 } from '@/lib/whatsapp/openwa';
 import { resolveConversationByPhone } from '@/lib/whatsapp/resolve-conversation';
@@ -39,7 +41,8 @@ export async function processOpenWaEvent(
   db: SupabaseClient,
   accountId: string,
   configOwnerUserId: string,
-  evt: OpenWaWebhookEvent
+  evt: OpenWaWebhookEvent,
+  gateway?: OpenWaConfig | null
 ): Promise<void> {
   if (evt.event === 'message.ack' || evt.event === 'message.failed') {
     const status = mapOpenWaAckStatus(evt.data?.status);
@@ -176,6 +179,35 @@ export async function processOpenWaEvent(
   }
 
   if (!contentConsumed && (inbound.text.trim() || inbound.mediaKind)) {
+    // Vision media: inline base64 when present; when the gateway
+    // shed it from the webhook (omitted marker / nested shape we
+    // could not read), fetch the bytes per-message instead of
+    // letting the AI answer a generic "[sticker]".
+    let mediaBase64 = inbound.mediaBase64;
+    let mediaMimeType = inbound.mediaMimeType;
+    if (inbound.mediaKind) {
+      let fetched = false;
+      if (!mediaBase64 && gateway) {
+        const got = await openWaFetchMessageMedia(gateway, {
+          chatId: inbound.chatId,
+          messageId: inbound.messageId,
+        }).catch(() => null);
+        if (got) {
+          mediaBase64 = got.base64;
+          mediaMimeType = got.mimeType ?? mediaMimeType;
+          fetched = true;
+        }
+      }
+      // Shape-only debug: key paths and flags, never values/base64.
+      console.info('[openwa vision] media payload', {
+        kind: inbound.mediaKind,
+        hasMedia: inbound.hasMedia,
+        omitted: inbound.mediaOmitted,
+        inline: Boolean(inbound.mediaBase64),
+        fetched,
+        shape: inbound.mediaShape,
+      });
+    }
     await dispatchInboundToAiReply({
       accountId,
       conversationId,
@@ -186,8 +218,8 @@ export async function processOpenWaEvent(
       inboundImage: inbound.mediaKind
         ? {
             kind: inbound.mediaKind,
-            mimeType: inbound.mediaMimeType,
-            base64: inbound.mediaBase64,
+            mimeType: mediaMimeType,
+            base64: mediaBase64,
             caption: inbound.text,
           }
         : undefined,
