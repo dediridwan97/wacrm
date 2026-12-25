@@ -2403,7 +2403,10 @@
       "dayThu": "Thursday",
       "dayFri": "Friday",
       "daySat": "Saturday",
-      "daySun": "Sunday"
+      "daySun": "Sunday",
+      "fallbackTitle": "Modelo reserva",
+      "fallbackDesc": "Usado automaticamente se o provedor principal falhar. Deixe o provedor vazio para desativar.",
+      "fallbackNone": "Sem reserva"
     },
     "aiKnowledge": {
       "loadFailed": "Falha ao carregar a base de conhecimento",

@@ -2403,7 +2403,10 @@
       "dayThu": "Kamis",
       "dayFri": "Jumat",
       "daySat": "Sabtu",
-      "daySun": "Minggu"
+      "daySun": "Minggu",
+      "fallbackTitle": "Model cadangan",
+      "fallbackDesc": "Dipakai otomatis bila penyedia utama error (batas kuota, maintenance, timeout), supaya jamaah tetap dibalas. Kosongkan penyedia untuk mematikan.",
+      "fallbackNone": "Tidak ada cadangan"
     },
     "aiKnowledge": {
       "loadFailed": "Gagal memuat basis pengetahuan",

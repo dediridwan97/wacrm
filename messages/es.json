@@ -2403,7 +2403,10 @@
       "dayThu": "Thursday",
       "dayFri": "Friday",
       "daySat": "Saturday",
-      "daySun": "Sunday"
+      "daySun": "Sunday",
+      "fallbackTitle": "Modelo de respaldo",
+      "fallbackDesc": "Se usa automáticamente si el proveedor principal falla. Deja el proveedor vacío para desactivarlo.",
+      "fallbackNone": "Sin respaldo"
     },
     "aiKnowledge": {
       "loadFailed": "Error al cargar la base de conocimiento",

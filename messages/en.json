@@ -2403,7 +2403,10 @@
       "dayThu": "Thursday",
       "dayFri": "Friday",
       "daySat": "Saturday",
-      "daySun": "Sunday"
+      "daySun": "Sunday",
+      "fallbackTitle": "Fallback model",
+      "fallbackDesc": "Used automatically when the primary provider errors (rate limit, maintenance, timeout) so customers still get a reply. Leave provider empty to disable.",
+      "fallbackNone": "No fallback"
     },
     "aiKnowledge": {
       "loadFailed": "Failed to load knowledge base",

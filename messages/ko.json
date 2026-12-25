@@ -2403,7 +2403,10 @@
       "dayThu": "Thursday",
       "dayFri": "Friday",
       "daySat": "Saturday",
-      "daySun": "Sunday"
+      "daySun": "Sunday",
+      "fallbackTitle": "대체 모델",
+      "fallbackDesc": "기본 제공자 오류 시 자동으로 사용됩니다. 비활성화하려면 제공자를 비워 두세요.",
+      "fallbackNone": "대체 없음"
     },
     "aiKnowledge": {
       "loadFailed": "지식베이스를 불러오지 못했습니다",
