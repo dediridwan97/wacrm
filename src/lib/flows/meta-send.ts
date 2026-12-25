@@ -24,6 +24,7 @@ import {
 import {
   configTransport,
   openWaConfigFromRow,
+  resolveOpenWaForConversation,
   type WhatsAppConfigRow,
 } from '@/lib/whatsapp/transport'
 import { getT } from '@/lib/i18n/translate'
@@ -74,6 +75,7 @@ export interface EngineSender {
 async function loadEngineSender(
   db: ReturnType<typeof supabaseAdmin>,
   accountId: string,
+  conversationId?: string,
 ): Promise<EngineSender> {
   const { data: config, error } = await db
     .from('whatsapp_config')
@@ -83,7 +85,7 @@ async function loadEngineSender(
   if (error || !config) throw new Error(t('send.notConfigured'))
   const row = config as WhatsAppConfigRow
   if (configTransport(row) === 'openwa') {
-    const openWa = openWaConfigFromRow(row)
+    const openWa = await resolveOpenWaForConversation(db, row, conversationId)
     if (!openWa) throw new Error('Konfigurasi OpenWA belum lengkap di Pengaturan WhatsApp')
     return { transport: 'openwa', phoneNumberId: '', accessToken: '', openWa }
   }
@@ -113,7 +115,7 @@ async function engineSendBase(
 
   const recipient = await resolveEngineRecipient(db, args)
 
-  const creds = await loadEngineSender(db, args.accountId)
+  const creds = await loadEngineSender(db, args.accountId, args.conversationId)
 
   const waMessageId = await sendWithPhoneVariants(
     db,
