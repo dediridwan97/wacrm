@@ -972,7 +972,12 @@ async function processMessage(
   // the account has enabled it. Awaited inside `after()` (same reason as
   // the webhook dispatch below); `dispatchInboundToAiReply` owns its
   // eligibility gates + try/catch and never throws.
-  if (!contentConsumed && !interactiveReplyId && inboundText.trim()) {
+  const isInboundImage = message.type === 'image' || message.type === 'sticker'
+  if (
+    !contentConsumed &&
+    !interactiveReplyId &&
+    (inboundText.trim() || isInboundImage)
+  ) {
     await dispatchInboundToAiReply({
       accountId,
       conversationId: conversation.id,
@@ -982,6 +987,16 @@ async function processMessage(
       // the reply is generated.
       inboundMessageId: message.id,
       inboundText,
+      // Vision: mirrored media_url is downloaded server-side in
+      // auto-reply (bucket bytes never leave via a public URL).
+      inboundImage: isInboundImage
+        ? {
+            kind: message.type === 'sticker' ? 'sticker' : 'image',
+            mimeType: mediaType,
+            mediaUrl,
+            caption: inboundText,
+          }
+        : undefined,
     })
   }
 
