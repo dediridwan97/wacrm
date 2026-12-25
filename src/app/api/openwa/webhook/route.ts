@@ -47,19 +47,38 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: 'Missing sessionId/event' }, { status: 400 });
   }
 
-  const { data: configs, error } = await supabaseAdmin()
-    .from('whatsapp_config')
-    .select('*')
-    .eq('openwa_session_id', evt.sessionId);
-  if (error || !configs || configs.length !== 1) {
-    console.warn(
-      '[openwa webhook] session tidak dikenal/ambigu:',
-      evt.sessionId,
-      configs?.length ?? 0
-    );
+  // Multi-perangkat: session mana pun yang terdaftar aktif di
+  // whatsapp_devices milik sebuah account diterima. Fallback lama:
+  // session default di whatsapp_config (sebelum migrasi 086).
+  const { data: device } = await supabaseAdmin()
+    .from('whatsapp_devices')
+    .select('id, account_id, active')
+    .eq('session_id', evt.sessionId)
+    .maybeSingle();
+  let config = null;
+  let deviceId: string | null = null;
+  if (device) {
+    if (!device.active) {
+      return NextResponse.json({ error: 'Device inactive' }, { status: 404 });
+    }
+    deviceId = device.id;
+    const { data } = await supabaseAdmin()
+      .from('whatsapp_config')
+      .select('*')
+      .eq('account_id', device.account_id)
+      .maybeSingle();
+    config = data;
+  } else {
+    const { data: configs } = await supabaseAdmin()
+      .from('whatsapp_config')
+      .select('*')
+      .eq('openwa_session_id', evt.sessionId);
+    if (configs && configs.length === 1) config = configs[0];
+  }
+  if (!config) {
+    console.warn('[openwa webhook] session tidak dikenal:', evt.sessionId);
     return NextResponse.json({ error: 'Unknown session' }, { status: 404 });
   }
-  const config = configs[0];
   if (!config.openwa_webhook_secret) {
     return NextResponse.json(
       { error: 'Webhook secret OpenWA belum diatur' },
@@ -97,7 +116,8 @@ export async function POST(request: Request) {
         config.account_id,
         config.user_id,
         evt,
-        gateway
+        gateway,
+        deviceId
       );
     } catch (err) {
       console.error('[openwa webhook] processing failed:', err);
