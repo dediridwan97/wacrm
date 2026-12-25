@@ -29,10 +29,14 @@ interface AiConfigRow {
   handoff_notify_enabled: boolean | null
   handoff_notify_number: string | null
   handoff_dashboard_url: string | null
+  fallback_provider: AiConfigRow['provider'] | null
+  fallback_model: string | null
+  fallback_base_url: string | null
+  fallback_api_key_encrypted: string | null
 }
 
 const CONFIG_COLUMNS =
-  'provider, model, base_url, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key, cs_system_prompt, sales_system_prompt, lead_intelligence_enabled, ai_deal_threshold, operating_hours_enabled, operating_timezone, operating_hours, outside_hours_mode, outside_hours_message, handoff_keywords, handoff_answer_first, handoff_message, handoff_pause_mode, handoff_notify_enabled, handoff_notify_number, handoff_dashboard_url'
+  'provider, model, base_url, api_key, system_prompt, is_active, auto_reply_enabled, auto_reply_max_per_conversation, handoff_agent_id, embeddings_api_key, cs_system_prompt, sales_system_prompt, lead_intelligence_enabled, ai_deal_threshold, operating_hours_enabled, operating_timezone, operating_hours, outside_hours_mode, outside_hours_message, handoff_keywords, handoff_answer_first, handoff_message, handoff_pause_mode, handoff_notify_enabled, handoff_notify_number, handoff_dashboard_url, fallback_provider, fallback_model, fallback_base_url, fallback_api_key_encrypted'
 
 /**
  * Load and decrypt the account's AI config for *use* (draft or
@@ -82,7 +86,22 @@ export async function loadAiConfig(
     }
   }
 
+  let fallback: AiConfig['fallback'] = null
+  if (row.fallback_provider && row.fallback_model && row.fallback_api_key_encrypted) {
+    try {
+      fallback = {
+        provider: row.fallback_provider,
+        model: row.fallback_model,
+        baseUrl: row.fallback_base_url,
+        apiKey: decrypt(row.fallback_api_key_encrypted),
+      }
+    } catch {
+      console.error(`[ai config] fallback key for account ${accountId} could not be decrypted — fallback disabled until re-entered.`)
+    }
+  }
+
   return {
+    fallback,
     provider: row.provider,
     model: row.model,
     baseUrl: row.base_url,

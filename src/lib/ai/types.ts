@@ -19,6 +19,13 @@ export type AiProvider = 'openai' | 'anthropic' | 'openai_compatible' | 'meta_mu
  * `loadAiConfig` — `apiKey` is the plaintext BYO provider key
  * (stored AES-256-GCM-encrypted at rest).
  */
+export interface AiFallbackConfig {
+  provider: AiProvider
+  model: string
+  baseUrl: string | null
+  apiKey: string
+}
+
 export interface AiConfig {
   provider: AiProvider
   model: string
@@ -50,6 +57,8 @@ export interface AiConfig {
   outsideHoursMessage?: string | null
   /** Pengalihan ke CS (menu Butuh CS, migrasi 087). */
   handoffSettings?: HandoffSettings
+  /** Model cadangan (migrasi 089): dipakai otomatis saat provider utama error 429/5xx/timeout. */
+  fallback?: AiFallbackConfig | null
 }
 
 /** A single conversation turn in the shape both providers accept. */
@@ -123,10 +132,16 @@ export interface GenerateResult {
 export class AiError extends Error {
   readonly code: string
   readonly status: number
-  constructor(message: string, opts: { code?: string; status?: number } = {}) {
+  /** Raw upstream HTTP status (429/503/…), when the provider answered. */
+  readonly providerStatus: number | null
+  constructor(
+    message: string,
+    opts: { code?: string; status?: number; providerStatus?: number } = {},
+  ) {
     super(message)
     this.name = 'AiError'
     this.code = opts.code ?? 'ai_error'
     this.status = opts.status ?? 502
+    this.providerStatus = opts.providerStatus ?? null
   }
 }

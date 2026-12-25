@@ -2,6 +2,7 @@ import {
   AiError,
   type AiConfig,
   type AiUsage,
+  type AiProvider,
   type ChatMessage,
   type GenerateResult,
 } from './types'
@@ -17,6 +18,54 @@ export interface GenerateArgs {
   /** Recent conversation turns, oldest first. */
   messages: ChatMessage[]
   maxOutputTokens?: number
+  /** Skip the fallback model (credential validation must test the exact provider). */
+  disableFallback?: boolean
+}
+
+/** True when a provider failure should retry on the fallback model:
+ *  rate limit, upstream 5xx (incl. maintenance), timeout, unreachable. */
+export function isRetryableProviderError(err: unknown): boolean {
+  if (!(err instanceof AiError)) return false
+  if (err.code === 'rate_limited' || err.code === 'timeout' || err.code === 'network_error') return true
+  return err.providerStatus === 429 || (err.providerStatus !== null && err.providerStatus >= 500)
+}
+
+async function dispatch(args: {
+  provider: AiProvider
+  model: string
+  baseUrl: string | null
+  apiKey: string
+  systemPrompt: string
+  messages: ChatMessage[]
+  timeoutMs: number
+  maxOutputTokens?: number
+}): Promise<{ text: string; usage: AiUsage | null }> {
+  const providerArgs = {
+    apiKey: args.apiKey,
+    model: args.model,
+    systemPrompt: args.systemPrompt,
+    messages: args.messages,
+    timeoutMs: args.timeoutMs,
+    baseUrl: args.baseUrl,
+    maxOutputTokens: args.maxOutputTokens,
+  }
+  switch (args.provider) {
+    case 'openai':
+      return generateOpenAi(providerArgs)
+    case 'openai_compatible':
+      return generateOpenAiCompatible(providerArgs)
+    case 'meta_muse':
+      return generateOpenAiCompatible({ ...providerArgs, baseUrl: META_MUSE_BASE_URL })
+    case 'gemini':
+      return generateOpenAiCompatible({ ...providerArgs, baseUrl: GEMINI_BASE_URL })
+    case 'anthropic':
+      return generateAnthropic(providerArgs)
+    default:
+      throw new AiError(`Unsupported AI provider: ${args.provider}`, {
+        code: 'unsupported_provider',
+        status: 400,
+      })
+  }
 }
 
 /**
@@ -27,51 +76,36 @@ export interface GenerateArgs {
 export async function generateReply(args: GenerateArgs): Promise<GenerateResult> {
   const { config, systemPrompt, messages } = args
   const timeoutMs = aiRequestTimeoutMs()
-  const providerArgs = {
-    apiKey: config.apiKey,
-    model: config.model,
-    systemPrompt,
-    messages,
-    timeoutMs,
-    baseUrl: config.baseUrl,
-    maxOutputTokens: args.maxOutputTokens,
+  try {
+    const result = await dispatch({
+      provider: config.provider,
+      model: config.model,
+      baseUrl: config.baseUrl,
+      apiKey: config.apiKey,
+      systemPrompt,
+      messages,
+      timeoutMs,
+      maxOutputTokens: args.maxOutputTokens,
+    })
+    return parseGeneration(result.text, result.usage)
+  } catch (err) {
+    const fb = config.fallback
+    if (!fb || args.disableFallback || !isRetryableProviderError(err)) throw err
+    console.warn(
+      `[ai fallback] primary ${config.provider}/${config.model} failed (${err instanceof AiError ? err.code : 'error'}), retrying on ${fb.provider}/${fb.model}`,
+    )
+    const result = await dispatch({
+      provider: fb.provider,
+      model: fb.model,
+      baseUrl: fb.baseUrl,
+      apiKey: fb.apiKey,
+      systemPrompt,
+      messages,
+      timeoutMs,
+      maxOutputTokens: args.maxOutputTokens,
+    })
+    return parseGeneration(result.text, result.usage)
   }
-
-  let result: { text: string; usage: AiUsage | null }
-  switch (config.provider) {
-    case 'openai':
-      result = await generateOpenAi(providerArgs)
-      break
-    case 'openai_compatible':
-      result = await generateOpenAiCompatible(providerArgs)
-      break
-    case 'meta_muse':
-      // Preset: Meta Model API is OpenAI-compatible; endpoint is fixed,
-      // any stored baseUrl is ignored.
-      result = await generateOpenAiCompatible({
-        ...providerArgs,
-        baseUrl: META_MUSE_BASE_URL,
-      })
-      break
-    case 'gemini':
-      // Preset: Gemini's OpenAI-compatible endpoint is fixed, any
-      // stored baseUrl is ignored.
-      result = await generateOpenAiCompatible({
-        ...providerArgs,
-        baseUrl: GEMINI_BASE_URL,
-      })
-      break
-    case 'anthropic':
-      result = await generateAnthropic(providerArgs)
-      break
-    default:
-      throw new AiError(`Unsupported AI provider: ${config.provider}`, {
-        code: 'unsupported_provider',
-        status: 400,
-      })
-  }
-
-  return parseGeneration(result.text, result.usage)
 }
 
 /**

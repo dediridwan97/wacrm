@@ -413,3 +413,31 @@ describe('generateReply — Google Gemini preset', () => {
     expect(JSON.parse(opts.body).model).toBe('gemini-3.5-flash-lite')
   })
 })
+
+describe('generateReply — fallback model', () => {
+  const fb = { provider: 'gemini' as const, model: 'gemini-3.5-flash-lite', baseUrl: null, apiKey: 'fb-key' }
+  it('retries on fallback when primary returns 503 maintenance', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(errResponse(503, { error: { message: 'maintenance_mode' } }))
+      .mockResolvedValueOnce(okResponse({ choices: [{ message: { content: 'dari cadangan' } }] }))
+    vi.stubGlobal('fetch', fetchMock)
+    const res = await generateReply({ config: config({ fallback: fb }), systemPrompt: 's', messages: [{ role: 'user', content: 'halo' }] })
+    expect(res.text).toBe('dari cadangan')
+    expect(fetchMock).toHaveBeenCalledTimes(2)
+    expect(String(fetchMock.mock.calls[1][0])).toContain('generativelanguage.googleapis.com')
+  })
+  it('retries on fallback when primary is rate limited', async () => {
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(errResponse(429, { error: { message: 'quota' } }))
+      .mockResolvedValueOnce(okResponse({ choices: [{ message: { content: 'ok' } }] }))
+    vi.stubGlobal('fetch', fetchMock)
+    const res = await generateReply({ config: config({ fallback: fb }), systemPrompt: 's', messages: [{ role: 'user', content: 'halo' }] })
+    expect(res.text).toBe('ok')
+  })
+  it('does not fall back on invalid key', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(errResponse(401, { error: { message: 'bad key' } }))
+    vi.stubGlobal('fetch', fetchMock)
+    await expect(generateReply({ config: config({ fallback: fb }), systemPrompt: 's', messages: [{ role: 'user', content: 'halo' }] })).rejects.toBeInstanceOf(AiError)
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+})

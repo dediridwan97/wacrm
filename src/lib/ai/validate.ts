@@ -14,5 +14,6 @@ export async function validateAiCredentials(config: AiConfig): Promise<void> {
     config,
     systemPrompt: 'You are a connectivity check. Reply with the single word: OK.',
     messages: [{ role: 'user', content: 'ping' }],
+    disableFallback: true,
   })
 }
