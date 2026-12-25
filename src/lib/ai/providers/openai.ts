@@ -1,4 +1,4 @@
-import { AiError, type ProviderResult } from '../types'
+import { AiError, messagesHaveImage, stripImages, type ProviderResult } from '../types'
 import { MAX_OUTPUT_TOKENS } from '../defaults'
 import {
   mergeConsecutive,
@@ -30,9 +30,8 @@ interface OpenAiResponse {
 export async function generateOpenAi(args: ProviderArgs): Promise<ProviderResult> {
   const { apiKey, model, systemPrompt, messages, timeoutMs } = args
 
-  let res: Response
-  try {
-    res = await fetch(OPENAI_URL, {
+  const post = (withImages: boolean) =>
+    fetch(OPENAI_URL, {
       method: 'POST',
       headers: {
         Authorization: `Bearer ${apiKey}`,
@@ -42,12 +41,20 @@ export async function generateOpenAi(args: ProviderArgs): Promise<ProviderResult
         model,
         messages: [
           { role: 'system', content: systemPrompt },
-          ...mergeConsecutive(messages),
+          ...mergeConsecutive(withImages ? messages : stripImages(messages)),
         ],
         max_completion_tokens: args.maxOutputTokens ?? MAX_OUTPUT_TOKENS,
       }),
       signal: AbortSignal.timeout(timeoutMs),
     })
+
+  let res: Response
+  try {
+    res = await post(true)
+    if (res.status === 400 && messagesHaveImage(messages)) {
+      console.warn('[ai vision] provider rejected image input; retrying text-only')
+      res = await post(false)
+    }
   } catch (err) {
     throw toNetworkError(err)
   }

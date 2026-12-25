@@ -1,4 +1,4 @@
-import { AiError, type ChatMessage, type ProviderResult } from '../types'
+import { AiError, chatMessageText, type ChatMessage, type ProviderResult } from '../types'
 import { MAX_OUTPUT_TOKENS } from '../defaults'
 import {
   mergeConsecutive,
@@ -26,7 +26,27 @@ interface AnthropicResponse {
  * so the transcript always starts on the customer. Guarantees a valid,
  * non-empty payload.
  */
-function normalizeForAnthropic(messages: ChatMessage[]): ChatMessage[] {
+type AnthropicBlock =
+  | { type: 'text'; text: string }
+  | { type: 'image'; source: { type: 'base64'; media_type: string; data: string } }
+
+function toAnthropicContent(m: ChatMessage): string | AnthropicBlock[] {
+  if (typeof m.content === 'string') return m.content
+  const blocks: AnthropicBlock[] = []
+  for (const part of m.content) {
+    if (part.type === 'text') {
+      if (part.text.trim()) blocks.push({ type: 'text', text: part.text })
+    } else {
+      const match = /^data:(image\/(?:jpeg|png|webp|gif));base64,(.+)$/.exec(part.image_url.url)
+      if (match) {
+        blocks.push({ type: 'image', source: { type: 'base64', media_type: match[1], data: match[2] } })
+      }
+    }
+  }
+  return blocks.length > 0 ? blocks : chatMessageText(m)
+}
+
+function normalizeForAnthropic(messages: ChatMessage[]): { role: string; content: string | AnthropicBlock[] }[] {
   const merged = mergeConsecutive(messages)
   while (merged.length > 0 && merged[0].role === 'assistant') {
     merged.shift()
@@ -34,7 +54,7 @@ function normalizeForAnthropic(messages: ChatMessage[]): ChatMessage[] {
   if (merged.length === 0) {
     return [{ role: 'user', content: '(The customer has not sent a message yet.)' }]
   }
-  return merged
+  return merged.map((m) => ({ role: m.role, content: toAnthropicContent(m) }))
 }
 
 /**

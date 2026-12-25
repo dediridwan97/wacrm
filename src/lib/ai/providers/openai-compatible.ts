@@ -1,4 +1,4 @@
-import { AiError, type ProviderResult } from '../types'
+import { AiError, messagesHaveImage, stripImages, type ProviderResult } from '../types'
 import { MAX_OUTPUT_TOKENS } from '../defaults'
 import {
   mergeConsecutive,
@@ -114,7 +114,7 @@ export async function generateOpenAiCompatible(
 
   if (!deliverable) throw blockedUrlError()
 
-  const post = (withReasoningEffort: boolean) =>
+  const post = (withReasoningEffort: boolean, withImages = true) =>
     pinnedFetch(endpoint, {
       method: 'POST',
       redirect: 'manual',
@@ -124,7 +124,7 @@ export async function generateOpenAiCompatible(
       },
       body: JSON.stringify({
         model,
-        messages: [{ role: 'system', content: systemPrompt }, ...mergeConsecutive(messages)],
+        messages: [{ role: 'system', content: systemPrompt }, ...mergeConsecutive(withImages ? messages : stripImages(messages))],
         max_tokens: args.maxOutputTokens ?? MAX_OUTPUT_TOKENS,
         // Reasoning models (e.g. GPT-6 Sol via Coarena) think far too
         // long by default for a WhatsApp CS reply; low effort cuts
@@ -141,6 +141,13 @@ export async function generateOpenAiCompatible(
     if (res.status === 400) {
       // Likely an unknown-field rejection of reasoning_effort.
       res = await post(false)
+    }
+    if (res.status === 400 && messagesHaveImage(messages)) {
+      // Model/endpoint without vision (or rejecting the image
+      // format): retry text-only so the customer still gets a
+      // reply instead of silence.
+      console.warn('[ai vision] provider rejected image input; retrying text-only')
+      res = await post(false, false)
     }
   } catch (err) {
     if (isBlockedDestinationError(err)) throw blockedUrlError()
