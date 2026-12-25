@@ -46,7 +46,8 @@
     "webhookLogs": "Webhook history",
     "templates": "Plantillas",
     "devices": "Dispositivos",
-    "needCs": "Necesita agente"
+    "needCs": "Necesita agente",
+    "aiReports": "Informes de IA"
   },
   "Header": {
     "dashboard": "Panel",

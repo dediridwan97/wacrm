@@ -46,7 +46,8 @@
     "webhookLogs": "Webhook history",
     "templates": "Templates",
     "devices": "Devices",
-    "needCs": "Needs CS"
+    "needCs": "Needs CS",
+    "aiReports": "AI Reports"
   },
   "Header": {
     "dashboard": "Dashboard",

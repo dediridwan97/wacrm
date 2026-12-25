@@ -46,7 +46,8 @@
     "webhookLogs": "Webhook history",
     "templates": "Modelos",
     "devices": "Dispositivos",
-    "needCs": "Precisa de atendente"
+    "needCs": "Precisa de atendente",
+    "aiReports": "Relatórios de IA"
   },
   "Header": {
     "dashboard": "Painel",

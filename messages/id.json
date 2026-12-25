@@ -46,7 +46,8 @@
     "webhookLogs": "Riwayat Webhook",
     "templates": "Template",
     "devices": "Perangkat",
-    "needCs": "Butuh CS"
+    "needCs": "Butuh CS",
+    "aiReports": "Laporan AI"
   },
   "Header": {
     "dashboard": "Dasbor",

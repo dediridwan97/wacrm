@@ -46,7 +46,8 @@
     "webhookLogs": "Webhook history",
     "templates": "템플릿",
     "devices": "기기",
-    "needCs": "상담원 필요"
+    "needCs": "상담원 필요",
+    "aiReports": "AI 보고서"
   },
   "Header": {
     "dashboard": "대시보드",
