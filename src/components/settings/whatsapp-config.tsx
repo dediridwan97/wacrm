@@ -551,9 +551,9 @@ export function WhatsAppConfig() {
         title={t("title")}
         description={t("description")}
       />
-      <div className="grid gap-6 lg:grid-cols-[1fr_380px]">
+      <div className="flex flex-col gap-10">
       {/* Main config form */}
-      <div className="space-y-6">
+      <div className="space-y-8">
         {/* Corrupted-token reset banner */}
         {showResetBanner && (
           <Alert className="bg-amber-950/40 border-amber-600/40">
@@ -753,7 +753,7 @@ export function WhatsAppConfig() {
               {t('apiCredentialsDesc')}
             </CardDescription>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-6">
             <div className="space-y-2">
               <Label className="text-muted-foreground">{t('phoneNumberId')}</Label>
               <Input
@@ -979,8 +979,8 @@ export function WhatsAppConfig() {
         </div>
       </div>
 
-      {/* Setup Instructions Sidebar */}
-      <div>
+      {/* Setup guide + alternative transports, stacked below the form */}
+      <div className="space-y-8">
         <Card>
           <CardHeader>
             <CardTitle className="text-foreground text-base">{t('setupInstructions')}</CardTitle>

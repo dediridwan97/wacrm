@@ -83,7 +83,7 @@ export function CoexistenceCard() {
   }
 
   return (
-    <Card className="mt-6">
+    <Card>
       <CardHeader>
         <CardTitle className="text-foreground text-base flex items-center gap-2">
           <QrCode className="size-4" /> Coexistence WhatsApp Business
