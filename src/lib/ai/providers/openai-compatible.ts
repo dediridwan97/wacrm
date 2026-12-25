@@ -114,9 +114,8 @@ export async function generateOpenAiCompatible(
 
   if (!deliverable) throw blockedUrlError()
 
-  let res: Response
-  try {
-    res = await pinnedFetch(endpoint, {
+  const post = (withReasoningEffort: boolean) =>
+    pinnedFetch(endpoint, {
       method: 'POST',
       redirect: 'manual',
       headers: {
@@ -126,10 +125,23 @@ export async function generateOpenAiCompatible(
       body: JSON.stringify({
         model,
         messages: [{ role: 'system', content: systemPrompt }, ...mergeConsecutive(messages)],
-        max_tokens: MAX_OUTPUT_TOKENS,
+        max_tokens: args.maxOutputTokens ?? MAX_OUTPUT_TOKENS,
+        // Reasoning models (e.g. GPT-6 Sol via Coarena) think far too
+        // long by default for a WhatsApp CS reply; low effort cuts
+        // latency sharply. Providers that reject the field get one
+        // retry without it below.
+        ...(withReasoningEffort ? { reasoning_effort: 'low' } : {}),
       }),
       signal: AbortSignal.timeout(timeoutMs),
     }, { allowPrivateHosts: allowedPrivateHosts() })
+
+  let res: Response
+  try {
+    res = await post(true)
+    if (res.status === 400) {
+      // Likely an unknown-field rejection of reasoning_effort.
+      res = await post(false)
+    }
   } catch (err) {
     if (isBlockedDestinationError(err)) throw blockedUrlError()
     throw toNetworkError(err)
