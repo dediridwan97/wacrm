@@ -144,13 +144,13 @@ function StatusIcon({
 }) {
   switch (status) {
     case "sending":
-      return <Clock className="h-3 w-3 text-muted-foreground" />;
+      return <Clock className="h-3.5 w-3.5 text-[var(--wa-muted)]" />;
     case "sent":
-      return <Check className="h-3 w-3 text-muted-foreground" />;
+      return <Check className="h-3.5 w-3.5 text-[var(--wa-muted)]" />;
     case "delivered":
-      return <CheckCheck className="h-3 w-3 text-muted-foreground" />;
+      return <CheckCheck className="h-3.5 w-3.5 text-[var(--wa-muted)]" />;
     case "read":
-      return <CheckCheck className="h-3 w-3 text-blue-400" />;
+      return <CheckCheck className="h-3.5 w-3.5 text-[var(--wa-check)]" />;
     case "failed":
       return (
         <span className="inline-flex" title={title ?? undefined}>
@@ -251,9 +251,7 @@ function MessageContent({
           <span
             className={cn(
               "mb-1 inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-[10px] font-medium",
-              isAgent
-                ? "bg-primary-foreground/20 text-primary-foreground"
-                : "bg-primary/20 text-primary",
+              "bg-black/5 text-[var(--wa-green)] dark:bg-white/10",
             )}
           >
             <LayoutTemplate className="h-3 w-3" />
@@ -277,7 +275,7 @@ function MessageContent({
             <p
               className={cn(
                 "mt-1 break-words text-[11px]",
-                isAgent ? "text-primary-foreground/70" : "text-muted-foreground",
+                "text-[var(--wa-muted)]",
               )}
             >
               {view.footer}
@@ -287,7 +285,7 @@ function MessageContent({
             <div
               className={cn(
                 "mt-2 flex flex-col border-t",
-                isAgent ? "border-primary-foreground/20" : "border-border",
+                "border-black/10 dark:border-white/10",
               )}
             >
               {view.buttons.map((button, i) => {
@@ -297,9 +295,7 @@ function MessageContent({
                     key={i}
                     className={cn(
                       "flex items-center justify-center gap-1.5 border-t py-1.5 text-sm font-medium first:border-t-0",
-                      isAgent
-                        ? "border-primary-foreground/20 text-primary-foreground"
-                        : "border-border text-primary",
+                      "border-black/10 text-[var(--wa-green)] dark:border-white/10",
                     )}
                   >
                     <Icon className="h-3.5 w-3.5 shrink-0" />
@@ -397,10 +393,10 @@ export function MessageBubble({
     >
       <div
         className={cn(
-          "relative rounded-2xl px-3 py-2",
+          "relative rounded-lg px-2.5 pb-1.5 pt-2 text-[var(--wa-text)] shadow-[0_1px_0.5px_rgba(11,20,26,0.13)]",
           isAgent
-            ? "rounded-br-md bg-primary text-primary-foreground"
-            : "rounded-bl-md bg-muted text-foreground",
+            ? "rounded-tr-none bg-[var(--wa-out)] after:absolute after:-right-2 after:top-0 after:border-[6px] after:border-transparent after:border-l-[var(--wa-out)] after:border-t-[var(--wa-out)] after:content-['']"
+            : "rounded-tl-none bg-[var(--wa-in)] before:absolute before:-left-2 before:top-0 before:border-[6px] before:border-transparent before:border-r-[var(--wa-in)] before:border-t-[var(--wa-in)] before:content-['']",
         )}
       >
         {reply && (
@@ -419,8 +415,7 @@ export function MessageBubble({
         />
         <div
           className={cn(
-            "mt-1 flex items-center gap-1",
-            isAgent ? "justify-end" : "justify-start",
+            "float-right ml-3 mt-1 flex translate-y-0.5 items-center gap-1",
           )}
         >
           {/* AI badge — only on replies the auto-reply bot generated
@@ -429,7 +424,7 @@ export function MessageBubble({
               glance. */}
           {message.ai_generated && (
             <span
-              className="inline-flex items-center gap-0.5 rounded-full bg-primary-foreground/20 px-1.5 py-px text-[9px] font-semibold uppercase leading-none tracking-wide text-primary-foreground"
+              className="inline-flex items-center gap-0.5 rounded-full bg-black/10 px-1.5 py-px text-[9px] font-semibold uppercase leading-none tracking-wide text-[var(--wa-muted)] dark:bg-white/10"
               title={t("aiBadgeTitle")}
             >
               <Sparkles className="h-2.5 w-2.5" />
@@ -438,12 +433,7 @@ export function MessageBubble({
           )}
           <span
             className={cn(
-              "text-[10px]",
-              // Outbound bubbles sit on the primary fill, so the
-              // timestamp must read against that (not the neutral
-              // foreground) — otherwise it goes low-contrast in light
-              // mode. Inbound bubbles use the muted surface.
-              isAgent ? "text-primary-foreground/70" : "text-muted-foreground",
+              "text-[11px] leading-none text-[var(--wa-muted)]",
             )}
           >
             {time}

@@ -22,6 +22,7 @@ import {
   Plus,
   MessageSquareDashed,
   Zap,
+  Smile,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { GatedButton } from "@/components/ui/gated-button";
@@ -553,7 +554,7 @@ export function MessageComposer({
   // ---- Render --------------------------------------------------------
 
   return (
-    <div className="border-t border-border bg-card p-3">
+    <div className="bg-[var(--wa-composer)] px-3 py-2 sm:px-4">
       {replyTo && (
         <div className="mb-2">
           <ReplyQuote
@@ -639,7 +640,7 @@ export function MessageComposer({
           <Button
             size="sm"
             onClick={stopRecording}
-            className="h-9 w-9 shrink-0 bg-primary p-0 hover:bg-primary/90"
+            className="h-11 w-11 shrink-0 rounded-full bg-[var(--wa-green)] p-0 text-white hover:bg-[var(--wa-green)]"
             title={t("stopAndAttach")}
           >
             <Square className="h-4 w-4" />
@@ -651,6 +652,31 @@ export function MessageComposer({
               below the textarea (basis-full + order-2) so the input gets
               the full width; on sm+ it sits inline before the textarea. */}
           <div className="order-2 flex basis-full items-end gap-2 sm:order-1 sm:basis-auto">
+          {/* Emoji picker — inserts into the draft, WA Web style. */}
+          <DropdownMenu>
+            <DropdownMenuTrigger
+              disabled={inputsDisabled}
+              title="Emoji"
+              aria-label="Emoji"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full p-0 text-[var(--wa-muted)] hover:bg-black/5 hover:text-[var(--wa-text)] disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-white/10"
+            >
+              <Smile className="h-6 w-6" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="start" className="w-64 border-border bg-popover p-2">
+              <div className="grid grid-cols-8 gap-1">
+                {["😊","🙏","👍","❤️","😂","😮","😢","🙂","😄","🤲","✨","📌","✅","⏰","📍","🕌"].map((e) => (
+                  <DropdownMenuItem
+                    key={e}
+                    onClick={() => setText((prev) => prev + e)}
+                    className="flex h-8 w-8 items-center justify-center rounded-md p-0 text-lg"
+                  >
+                    {e}
+                  </DropdownMenuItem>
+                ))}
+              </div>
+            </DropdownMenuContent>
+          </DropdownMenu>
+
           {/* Attach menu — photo / video / document / voice. */}
           <DropdownMenu>
             <DropdownMenuTrigger
@@ -662,12 +688,12 @@ export function MessageComposer({
                     ? undefined
                     : t("attachMedia")
               }
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md p-0 text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full p-0 text-[var(--wa-muted)] hover:bg-black/5 hover:text-[var(--wa-text)] dark:hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
-                <Paperclip className="h-4 w-4" />
+                <Paperclip className="h-5 w-5" />
               )}
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="border-border bg-popover">
@@ -702,9 +728,9 @@ export function MessageComposer({
                     ? undefined
                     : t("moreActions")
               }
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md p-0 text-muted-foreground hover:text-foreground disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-full p-0 text-[var(--wa-muted)] hover:bg-black/5 hover:text-[var(--wa-text)] dark:hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-5 w-5" />
             </DropdownMenuTrigger>
             <DropdownMenuContent align="start" className="border-border bg-popover">
               <DropdownMenuItem onClick={() => openInteractiveBuilder()}>
@@ -724,7 +750,7 @@ export function MessageComposer({
             canAct={!readOnly}
             gateReason={tGate("reasons.sendMessages")}
             title={readOnly ? undefined : t("sendTemplate")}
-            className="h-9 w-9 shrink-0 p-0 text-muted-foreground hover:text-foreground"
+            className="h-10 w-10 shrink-0 rounded-full p-0 text-[var(--wa-muted)] hover:bg-black/5 hover:text-[var(--wa-text)] dark:hover:bg-white/10"
             onClick={onOpenTemplates}
           >
             <LayoutTemplate className="h-4 w-4" />
@@ -737,7 +763,7 @@ export function MessageComposer({
             gateReason={tGate("reasons.sendMessages")}
             disabled={drafting}
             title={readOnly ? undefined : t("draftWithAI")}
-            className="h-9 w-9 shrink-0 p-0 text-muted-foreground hover:text-primary"
+            className="h-10 w-10 shrink-0 rounded-full p-0 text-[var(--wa-muted)] hover:bg-black/5 hover:text-[var(--wa-green)] dark:hover:bg-white/10"
             onClick={handleDraft}
           >
             {drafting ? (
@@ -767,7 +793,7 @@ export function MessageComposer({
             // The placeholder text also surfaces the read-only state.
             title={readOnly ? t("readOnlyTitle") : undefined}
             className={cn(
-              "order-1 min-w-0 flex-1 resize-none rounded-xl border border-border bg-muted px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors focus:border-primary/50 sm:order-2",
+              "order-1 min-w-0 flex-1 resize-none rounded-3xl border-0 bg-[var(--wa-input)] px-4 py-3 text-sm text-[var(--wa-text)] shadow-sm placeholder:text-[var(--wa-muted)] outline-none sm:order-2",
               (sessionExpired || readOnly) && "cursor-not-allowed opacity-50"
             )}
           />
@@ -778,9 +804,9 @@ export function MessageComposer({
             gateReason={tGate("reasons.sendMessages")}
             disabled={!text.trim() || sessionExpired || sending}
             onClick={handleSend}
-            className="order-1 h-9 w-9 shrink-0 bg-primary p-0 hover:bg-primary/90 disabled:opacity-40 sm:order-3"
+            className="order-1 h-11 w-11 shrink-0 rounded-full bg-[var(--wa-green)] p-0 text-white hover:bg-[var(--wa-green)] hover:brightness-110 disabled:opacity-40 sm:order-3"
           >
-            <Send className="h-4 w-4" />
+            <Send className="h-5 w-5" />
           </GatedButton>
         </div>
       )}
@@ -909,7 +935,7 @@ function MediaDraftPreview({
               }
             }}
             placeholder={t("addCaption")}
-            className="flex-1 rounded-xl border border-border bg-muted px-4 py-2.5 text-sm text-foreground placeholder-muted-foreground outline-none transition-colors focus:border-primary/50"
+            className="flex-1 rounded-3xl border-0 bg-[var(--wa-input)] px-4 py-3 text-sm text-[var(--wa-text)] placeholder:text-[var(--wa-muted)] outline-none"
           />
         )}
         <GatedButton
@@ -923,7 +949,7 @@ function MediaDraftPreview({
             draft.kind === "audio" && "ml-auto",
           )}
         >
-          <Send className="h-4 w-4" />
+          <Send className="h-5 w-5" />
         </GatedButton>
       </div>
     </div>
