@@ -24,6 +24,7 @@ import {
   isWithinOperatingHours,
   outsideHoursMode,
 } from './operating-hours'
+import { shouldSendPackageMedia, stripMediaPromise } from './media-dedupe'
 import { keywordOnCooldown, keywordTriggerMatches } from '@/lib/automations/keyword-match'
 import type { KeywordMatchTriggerConfig } from '@/types'
 
@@ -105,7 +106,7 @@ export async function dispatchInboundToAiReply(
           .limit(50),
         db
           .from('conversations')
-          .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count')
+          .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count, ai_sent_media_codes')
           .eq('id', conversationId)
           .maybeSingle(),
         buildConversationContext(db, conversationId),
@@ -306,7 +307,18 @@ export async function dispatchInboundToAiReply(
     if (claimed !== true) return
 
     const mediaMatch = text.match(/\[\[KIRIM:([a-z0-9][a-z0-9_-]*)\]\]/)
-    const cleanText = text.replace(/\[\[KIRIM:[a-z0-9_-]+\]\]/g, '').trim()
+    // Dedupe: same package media only once per conversation, unless
+    // the customer explicitly asks to resend. A different package
+    // code still sends. Text is always sent, marker stripped.
+    const sendMedia =
+      !!mediaMatch &&
+      shouldSendPackageMedia({
+        code: mediaMatch[1],
+        sentCodes: conv.ai_sent_media_codes,
+        inboundText: inboundText ?? latestUserMessage(messages),
+      })
+    let cleanText = text.replace(/\[\[KIRIM:[a-z0-9_-]+\]\]/g, '').trim()
+    if (mediaMatch && !sendMedia) cleanText = stripMediaPromise(cleanText)
     await engineSendText({
       accountId,
       userId: configOwnerUserId,
@@ -315,7 +327,7 @@ export async function dispatchInboundToAiReply(
       text: cleanText,
       aiGenerated: true,
     })
-    if (mediaMatch) {
+    if (mediaMatch && sendMedia) {
       const code = mediaMatch[1]
       const base = process.env.NEXT_PUBLIC_SITE_URL || 'https://wacrm-alpha-bice.vercel.app'
       // Catalog row wins; hardcoded public/paket paths are the fallback
@@ -332,9 +344,11 @@ export async function dispatchInboundToAiReply(
       const flyer = item ? item.flyer_url : fallback?.flyer_url
       const itinerary = item ? item.itinerary_url : fallback?.itinerary_url
       // Separate tries: a flyer failure must not block the itinerary PDF.
+      let mediaSent = false
       if (flyer) {
         try {
           await engineSendMedia({ accountId, userId: configOwnerUserId, conversationId, contactId, kind: 'image', link: absoluteMediaUrl(flyer, base), caption: `Flyer paket ${title} ya kak.` })
+          mediaSent = true
         } catch (mediaErr) {
           console.error('[ai auto-reply] flyer send failed:', mediaErr)
         }
@@ -342,8 +356,20 @@ export async function dispatchInboundToAiReply(
       if (itinerary) {
         try {
           await engineSendMedia({ accountId, userId: configOwnerUserId, conversationId, contactId, kind: 'document', link: absoluteMediaUrl(itinerary, base), filename: `Itinerary ${title}.pdf`, caption: `Ini itinerary lengkapnya ya kak.` })
+          mediaSent = true
         } catch (mediaErr) {
           console.error('[ai auto-reply] itinerary send failed:', mediaErr)
+        }
+      }
+      // Persist only after a successful send, so a failed media can
+      // still be retried on the next reply. Idempotent append RPC.
+      if (mediaSent) {
+        const { error: dedupeErr } = await db.rpc('append_ai_sent_media_code', {
+          p_conversation_id: conversationId,
+          p_code: code,
+        })
+        if (dedupeErr) {
+          console.error('[ai auto-reply] media dedupe persist failed:', dedupeErr)
         }
       }
     }
