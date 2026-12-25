@@ -222,6 +222,11 @@ export interface Conversation {
   ai_qualification?: Record<string, unknown> | null;
   ai_next_action?: string | null;
   ai_handoff_reason?: string | null;
+  /** Antrean Butuh CS (migrasi 087). */
+  ai_handoff_at?: string | null;
+  ai_handoff_taken_at?: string | null;
+  ai_paused_until?: string | null;
+  ai_handoff_notified_at?: string | null;
   ai_last_analyzed_at?: string | null;
   /** Perangkat OpenWA terakhir yang dihubungi kontak (migrasi 086). */
   whatsapp_device_id?: string | null;
