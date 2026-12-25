@@ -554,7 +554,7 @@ export function MessageComposer({
   // ---- Render --------------------------------------------------------
 
   return (
-    <div className="relative z-10 shrink-0 bg-[var(--wa-composer)] px-4 py-3 sm:px-6 sm:py-4">
+    <div className="relative z-10 shrink-0 bg-[var(--wa-composer)] px-2 py-2 sm:px-6 sm:py-4">
       {replyTo && (
         <div className="mb-2">
           <ReplyQuote
@@ -647,18 +647,18 @@ export function MessageComposer({
           </Button>
         </div>
       ) : (
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap items-end gap-2 sm:gap-3">
           {/* Action buttons. On mobile this group wraps to its own row
               below the textarea (basis-full + order-2) so the input gets
               the full width; on sm+ it sits inline before the textarea. */}
-          <div className="order-2 flex w-fit basis-full items-center gap-0.5 rounded-full bg-black/[0.04] px-1.5 py-1 sm:order-1 sm:basis-auto dark:bg-white/[0.06]">
+          <div className="order-3 flex w-fit basis-full items-center gap-0 rounded-full bg-black/[0.04] px-1 py-0.5 sm:order-1 sm:basis-auto sm:gap-0.5 sm:px-1.5 sm:py-1 dark:bg-white/[0.06]">
           {/* Emoji picker — inserts into the draft, WA Web style. */}
           <DropdownMenu>
             <DropdownMenuTrigger
               disabled={inputsDisabled}
               title="Emoji"
               aria-label="Emoji"
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full p-0 text-[var(--wa-muted)] hover:bg-black/5 hover:text-[var(--wa-text)] disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-white/10"
+              className="inline-flex h-8 w-8 shrink-0 sm:h-9 sm:w-9 items-center justify-center rounded-full p-0 text-[var(--wa-muted)] hover:bg-black/5 hover:text-[var(--wa-text)] disabled:cursor-not-allowed disabled:opacity-50 dark:hover:bg-white/10"
             >
               <Smile className="h-6 w-6" />
             </DropdownMenuTrigger>
@@ -688,7 +688,7 @@ export function MessageComposer({
                     ? undefined
                     : t("attachMedia")
               }
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full p-0 text-[var(--wa-muted)] hover:bg-black/5 hover:text-[var(--wa-text)] dark:hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-8 w-8 shrink-0 sm:h-9 sm:w-9 items-center justify-center rounded-full p-0 text-[var(--wa-muted)] hover:bg-black/5 hover:text-[var(--wa-text)] dark:hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {busy ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
@@ -728,7 +728,7 @@ export function MessageComposer({
                     ? undefined
                     : t("moreActions")
               }
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full p-0 text-[var(--wa-muted)] hover:bg-black/5 hover:text-[var(--wa-text)] dark:hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex h-8 w-8 shrink-0 sm:h-9 sm:w-9 items-center justify-center rounded-full p-0 text-[var(--wa-muted)] hover:bg-black/5 hover:text-[var(--wa-text)] dark:hover:bg-white/10 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Plus className="h-5 w-5" />
             </DropdownMenuTrigger>
@@ -750,7 +750,7 @@ export function MessageComposer({
             canAct={!readOnly}
             gateReason={tGate("reasons.sendMessages")}
             title={readOnly ? undefined : t("sendTemplate")}
-            className="h-9 w-9 shrink-0 rounded-full p-0 text-[var(--wa-muted)] hover:bg-black/5 hover:text-[var(--wa-text)] dark:hover:bg-white/10"
+            className="h-8 w-8 shrink-0 sm:h-9 sm:w-9 rounded-full p-0 text-[var(--wa-muted)] hover:bg-black/5 hover:text-[var(--wa-text)] dark:hover:bg-white/10"
             onClick={onOpenTemplates}
           >
             <LayoutTemplate className="h-4 w-4" />
@@ -763,7 +763,7 @@ export function MessageComposer({
             gateReason={tGate("reasons.sendMessages")}
             disabled={drafting}
             title={readOnly ? undefined : t("draftWithAI")}
-            className="h-9 w-9 shrink-0 rounded-full p-0 text-[var(--wa-muted)] hover:bg-black/5 hover:text-[var(--wa-green)] dark:hover:bg-white/10"
+            className="h-8 w-8 shrink-0 sm:h-9 sm:w-9 rounded-full p-0 text-[var(--wa-muted)] hover:bg-black/5 hover:text-[var(--wa-green)] dark:hover:bg-white/10"
             onClick={handleDraft}
           >
             {drafting ? (
@@ -784,16 +784,16 @@ export function MessageComposer({
                 ? t("readOnlyPlaceholder")
                 : sessionExpired
                   ? t("sessionExpiredPlaceholder")
-                  : t("typeMessagePlaceholder")
+                  : enterSends ? t("typeMessagePlaceholder") : "Ketik pesan..."
             }
             disabled={sessionExpired || readOnly}
-            rows={2}
+            rows={1}
             // Textarea keeps its own inline title — the GatedButton
             // wrapping pattern doesn't apply to non-button inputs.
             // The placeholder text also surfaces the read-only state.
             title={readOnly ? t("readOnlyTitle") : undefined}
             className={cn(
-              "order-1 min-h-[56px] min-w-0 flex-1 resize-none rounded-[28px] border-0 bg-[var(--wa-input)] px-5 py-4 text-[15px] leading-relaxed text-[var(--wa-text)] shadow-sm placeholder:text-[var(--wa-muted)] outline-none sm:order-2",
+              "order-1 min-h-[48px] min-w-0 flex-1 resize-none rounded-[24px] border-0 bg-[var(--wa-input)] px-4 py-3 text-[15px] leading-snug text-[var(--wa-text)] shadow-sm placeholder:text-[var(--wa-muted)] outline-none sm:order-2 sm:min-h-[56px] sm:rounded-[28px] sm:px-5 sm:py-4 sm:leading-relaxed",
               (sessionExpired || readOnly) && "cursor-not-allowed opacity-50"
             )}
           />
@@ -804,7 +804,7 @@ export function MessageComposer({
             gateReason={tGate("reasons.sendMessages")}
             disabled={!text.trim() || sessionExpired || sending}
             onClick={handleSend}
-            className="order-1 h-12 w-12 shrink-0 rounded-full bg-[var(--wa-green)] p-0 text-white hover:bg-[var(--wa-green)] hover:brightness-110 disabled:opacity-40 sm:order-3"
+            className="order-2 h-12 w-12 shrink-0 rounded-full bg-[var(--wa-green)] p-0 text-white hover:bg-[var(--wa-green)] hover:brightness-110 disabled:opacity-40 sm:order-3"
           >
             <Send className="h-5 w-5" />
           </GatedButton>
@@ -815,7 +815,7 @@ export function MessageComposer({
           `items-end` buttons below the textarea. Indented to line up
           under the textarea left edge. */}
       {!draft && !recording && (
-        <p className="mt-1.5 pl-1 text-[10px] leading-none text-muted-foreground/70 sm:pl-[13.75rem]">
+        <p className="mt-1.5 hidden pl-1 text-[10px] leading-none text-muted-foreground/70 sm:block sm:pl-[13.75rem]">
           {t("draftHint")}
         </p>
       )}
@@ -945,7 +945,7 @@ function MediaDraftPreview({
           disabled={busy}
           onClick={onSend}
           className={cn(
-            "h-9 w-9 shrink-0 bg-primary p-0 hover:bg-primary/90 disabled:opacity-40",
+            "h-8 w-8 shrink-0 sm:h-9 sm:w-9 bg-primary p-0 hover:bg-primary/90 disabled:opacity-40",
             draft.kind === "audio" && "ml-auto",
           )}
         >
