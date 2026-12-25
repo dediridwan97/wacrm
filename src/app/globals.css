@@ -5,6 +5,15 @@
 @custom-variant dark (&:is([data-mode="dark"] *));
 
 @theme inline {
+  /* LabbaikWA spacious density: larger type + spacing scale globally */
+  --spacing: 0.27rem;
+  --text-xs: 0.8125rem; --text-xs--line-height: 1.25rem;
+  --text-sm: 0.9375rem; --text-sm--line-height: 1.45rem;
+  --text-base: 1.0625rem; --text-base--line-height: 1.7rem;
+  --text-lg: 1.1875rem; --text-lg--line-height: 1.8rem;
+  --text-xl: 1.375rem; --text-xl--line-height: 1.9rem;
+  --text-2xl: 1.625rem; --text-2xl--line-height: 2.1rem;
+  --text-3xl: 2rem; --text-3xl--line-height: 2.4rem;
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --font-sans: var(--font-sans);
@@ -112,7 +121,7 @@ html[data-mode="dark"] {
   --chart-3: oklch(0.5 0.08 276);
   --chart-4: oklch(0.42 0.06 276);
   --chart-5: oklch(0.34 0.05 276);
-  --radius: 0.625rem;
+  --radius: 0.875rem;
   --sidebar: oklch(0.165 0.055 276);
   --sidebar-foreground: oklch(0.985 0.004 85);
   --sidebar-accent: oklch(0.26 0.06 276);
@@ -145,7 +154,7 @@ html[data-mode="light"] {
   --chart-3: oklch(0.68 0.09 276);
   --chart-4: oklch(0.8 0.05 85);
   --chart-5: oklch(0.88 0.04 85);
-  --radius: 0.625rem;
+  --radius: 0.875rem;
   --sidebar: oklch(0.975 0.014 85);
   --sidebar-foreground: oklch(0.23 0.045 276);
   --sidebar-accent: oklch(0.945 0.028 85);
@@ -262,8 +271,12 @@ html[data-theme="rose"] {
     @apply border-border outline-ring/50;
   }
   body {
-    @apply bg-background text-foreground;
+    @apply bg-background text-base leading-relaxed text-foreground antialiased;
   }
+  h1 { @apply text-2xl font-semibold tracking-tight sm:text-3xl; }
+  h2 { @apply text-xl font-semibold tracking-tight; }
+  h3 { @apply text-lg font-semibold; }
+  p { @apply leading-relaxed; }
   .recharts-cartesian-axis-tick-value {
     fill: var(--muted-foreground);
   }
