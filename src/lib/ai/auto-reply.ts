@@ -318,7 +318,7 @@ export async function dispatchInboundToAiReply(
         config,
         systemPrompt,
         messages: visionMessages,
-        maxOutputTokens: 512,
+        maxOutputTokens: 1024,
       })
     } catch (genErr) {
       // Provider down (429/5xx/timeout): antrekan, dibalas cron setelah pulih.
