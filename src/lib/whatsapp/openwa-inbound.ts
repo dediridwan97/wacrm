@@ -42,7 +42,8 @@ export async function processOpenWaEvent(
   accountId: string,
   configOwnerUserId: string,
   evt: OpenWaWebhookEvent,
-  gateway?: OpenWaConfig | null
+  gateway?: OpenWaConfig | null,
+  deviceId?: string | null
 ): Promise<void> {
   if (evt.event === 'message.ack' || evt.event === 'message.failed') {
     const status = mapOpenWaAckStatus(evt.data?.status);
@@ -84,6 +85,20 @@ export async function processOpenWaEvent(
     inbound.pushName
   );
   const { conversationId, contactId } = resolved;
+
+  // Catat perangkat/session terakhir kontak ini menghubungi, agar
+  // balasan AI/manual keluar dari nomor yang sama.
+  await db
+    .from('conversations')
+    .update({
+      openwa_session_id: evt.sessionId,
+      ...(deviceId ? { whatsapp_device_id: deviceId } : {}),
+    })
+    .eq('id', conversationId)
+    .eq('account_id', accountId)
+    .then(({ error }) => {
+      if (error) console.error('[openwa webhook] stamp device failed:', error);
+    });
 
   if (resolved.conversationCreated) {
     await dispatchWebhookEvent(db, accountId, 'conversation.created', {

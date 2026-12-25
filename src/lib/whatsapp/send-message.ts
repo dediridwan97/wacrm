@@ -51,6 +51,7 @@ import {
 import {
   configTransport,
   openWaConfigFromRow,
+  resolveOpenWaForConversation,
   OPENWA_CAMPAIGN_DISABLED_MESSAGE,
   type WhatsAppConfigRow,
 } from '@/lib/whatsapp/transport';
@@ -286,7 +287,7 @@ export async function sendMessageToConversation(
 
   const configRow = config as WhatsAppConfigRow;
   const transport = configTransport(configRow);
-  const openWa = transport === 'openwa' ? openWaConfigFromRow(configRow) : null;
+  const openWa = transport === 'openwa' ? await resolveOpenWaForConversation(supabaseAdmin(), configRow, conversationId) : null;
   if (transport === 'openwa') {
     if (!openWa) {
       throw new SendMessageError(
