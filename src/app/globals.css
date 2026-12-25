@@ -266,6 +266,35 @@ html[data-theme="rose"] {
   --sidebar-ring: oklch(0.645 0.22 16);
 }
 
+
+/* WhatsApp Web-style inbox surfaces (original CSS pattern, no WA asset) */
+:root, html[data-mode="dark"] {
+  --wa-panel:#111b21; --wa-header:#202c33; --wa-chat:#0b141a;
+  --wa-in:#202c33; --wa-out:#005c4b; --wa-text:#e9edef; --wa-muted:#8696a0;
+  --wa-hover:#202c33; --wa-active:#2a3942; --wa-green:#00a884; --wa-badge:#00a884;
+  --wa-check:#53bdeb; --wa-border:#222d34; --wa-search:#202c33;
+  --wa-composer:#202c33; --wa-input:#2a3942; --wa-date:#182229; --wa-avatar:#6a7175;
+  --wa-quote:rgba(0,0,0,.28);
+}
+html[data-mode="light"] {
+  --wa-panel:#ffffff; --wa-header:#f0f2f5; --wa-chat:#efeae2;
+  --wa-in:#ffffff; --wa-out:#d9fdd3; --wa-text:#111b21; --wa-muted:#667781;
+  --wa-hover:#f5f6f6; --wa-active:#f0f2f5; --wa-green:#008069; --wa-badge:#25d366;
+  --wa-check:#53bdeb; --wa-border:#e9edef; --wa-search:#f0f2f5;
+  --wa-composer:#f0f2f5; --wa-input:#ffffff; --wa-date:#ffffff; --wa-avatar:#dfe5e7;
+  --wa-quote:rgba(0,0,0,.06);
+}
+.wa-chat-bg {
+  background-color: var(--wa-chat);
+  background-image:
+    radial-gradient(circle at 18px 22px, rgba(134,150,160,.14) 1.6px, transparent 1.7px),
+    radial-gradient(circle at 72px 64px, rgba(134,150,160,.10) 2.2px, transparent 2.3px),
+    radial-gradient(circle at 118px 28px, rgba(134,150,160,.08) 1.2px, transparent 1.3px),
+    url('/inbox-doodle.svg');
+  background-size: 144px 96px, 144px 96px, 144px 96px, 240px 240px;
+  background-repeat: repeat;
+}
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
