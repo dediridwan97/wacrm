@@ -16,7 +16,14 @@ export async function GET() {
   try {
     const { accountId } = await requireRole('admin');
     const { data, cfg } = await loadGateway(accountId);
-    return NextResponse.json({ devices: await listDevices(cfg), activeSessionId: data.openwa_session_id ?? null, transport: data.transport ?? 'meta' });
+    const devices = await listDevices(cfg);
+    const { data: rows } = await admin().from('whatsapp_devices').select('session_id, active').eq('account_id', accountId);
+    const flags = new Map((rows ?? []).map((r: any) => [r.session_id, r.active]));
+    return NextResponse.json({
+      devices: devices.map((d) => ({ ...d, active: flags.get(d.id) ?? d.id === data.openwa_session_id })),
+      activeSessionId: data.openwa_session_id ?? null,
+      transport: data.transport ?? 'meta',
+    });
   } catch (e) { return fail(e); }
 }
 export async function POST(request: Request) {
