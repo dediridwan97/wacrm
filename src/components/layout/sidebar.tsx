@@ -205,9 +205,7 @@ export function Sidebar({ open = false, onClose, collapsed = false }: SidebarPro
             close button is hidden since the sidebar is always-visible. */}
         <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-border px-5">
           <Link href="/dashboard" className="flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary text-primary-foreground">
-              <MessageSquare className="h-4 w-4" />
-            </div>
+            <img src="/logo-labbaikwa.png" alt="LabbaikWA" className="h-10 w-10 rounded-xl object-cover" />
             <span className={cn("text-lg font-semibold text-foreground", collapsed && "lg:hidden")}>
               {t("title")}
             </span>
