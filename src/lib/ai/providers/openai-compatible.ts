@@ -114,7 +114,8 @@ export async function generateOpenAiCompatible(
 
   if (!deliverable) throw blockedUrlError()
 
-  const post = (withReasoningEffort: boolean, withImages = true) =>
+  const effort = endpoint.includes('generativelanguage.googleapis.com') ? 'minimal' : 'low'
+  const post = (withReasoningEffort: boolean | string, withImages = true) =>
     pinnedFetch(endpoint, {
       method: 'POST',
       redirect: 'manual',
@@ -130,7 +131,7 @@ export async function generateOpenAiCompatible(
         // long by default for a WhatsApp CS reply; low effort cuts
         // latency sharply. Providers that reject the field get one
         // retry without it below.
-        ...(withReasoningEffort ? { reasoning_effort: 'low' } : {}),
+        ...(withReasoningEffort ? { reasoning_effort: typeof withReasoningEffort === 'string' ? withReasoningEffort : effort } : {}),
       }),
       signal: AbortSignal.timeout(timeoutMs),
     }, { allowPrivateHosts: allowedPrivateHosts() })
@@ -138,6 +139,10 @@ export async function generateOpenAiCompatible(
   let res: Response
   try {
     res = await post(true)
+    if (res.status === 400 && effort === 'minimal') {
+      // Gemini variant may reject 'minimal': try 'low' before dropping.
+      res = await post('low')
+    }
     if (res.status === 400) {
       // Likely an unknown-field rejection of reasoning_effort.
       res = await post(false)
