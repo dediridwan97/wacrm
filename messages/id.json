@@ -45,7 +45,8 @@
     "chatbot": "Chatbot Klasik",
     "webhookLogs": "Riwayat Webhook",
     "templates": "Template",
-    "devices": "Perangkat"
+    "devices": "Perangkat",
+    "needCs": "Butuh CS"
   },
   "Header": {
     "dashboard": "Dasbor",

@@ -45,7 +45,8 @@
     "chatbot": "Classic Chatbot",
     "webhookLogs": "Webhook history",
     "templates": "Templates",
-    "devices": "Devices"
+    "devices": "Devices",
+    "needCs": "Needs CS"
   },
   "Header": {
     "dashboard": "Dashboard",

@@ -45,7 +45,8 @@
     "chatbot": "Classic Chatbot",
     "webhookLogs": "Webhook history",
     "templates": "템플릿",
-    "devices": "기기"
+    "devices": "기기",
+    "needCs": "상담원 필요"
   },
   "Header": {
     "dashboard": "대시보드",

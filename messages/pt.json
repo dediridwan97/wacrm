@@ -45,7 +45,8 @@
     "chatbot": "Classic Chatbot",
     "webhookLogs": "Webhook history",
     "templates": "Modelos",
-    "devices": "Dispositivos"
+    "devices": "Dispositivos",
+    "needCs": "Precisa de atendente"
   },
   "Header": {
     "dashboard": "Painel",

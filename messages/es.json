@@ -45,7 +45,8 @@
     "chatbot": "Classic Chatbot",
     "webhookLogs": "Webhook history",
     "templates": "Plantillas",
-    "devices": "Dispositivos"
+    "devices": "Dispositivos",
+    "needCs": "Necesita agente"
   },
   "Header": {
     "dashboard": "Panel",
