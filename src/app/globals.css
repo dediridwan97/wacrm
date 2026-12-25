@@ -285,6 +285,8 @@ html[data-mode="light"] {
   --wa-quote:rgba(0,0,0,.06);
 }
 .wa-chat-bg {
+  position: relative;
+  isolation: isolate;
   background-color: var(--wa-chat);
   background-image:
     radial-gradient(circle at 18px 22px, rgba(134,150,160,.14) 1.6px, transparent 1.7px),
