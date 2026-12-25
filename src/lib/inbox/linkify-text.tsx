@@ -17,7 +17,7 @@ export function LinkifyText({ text, isAgent, className }: LinkifyTextProps) {
         target: '_blank',
         rel: 'noopener noreferrer nofollow',
         className: isAgent
-          ? 'text-primary-foreground underline underline-offset-2 hover:opacity-80'
+          ? 'text-[#027eb5] underline underline-offset-2 hover:opacity-80 dark:text-[#53bdeb]'
           : 'text-blue-600 underline underline-offset-2 hover:text-blue-800 dark:text-blue-400 dark:hover:text-blue-300',
         validate: {
           url: (url) => /^https?:\/\//i.test(url) || /^www\./i.test(url),
