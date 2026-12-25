@@ -8,11 +8,13 @@ import { useAuth } from "@/hooks/use-auth";
 import { useTotalUnread } from "@/hooks/use-total-unread";
 import { useUnreadNotifications } from "@/hooks/use-unread-notifications";
 import { useHandoffQueueCount } from "@/hooks/use-handoff-queue-count";
+import { useAiReportsCount } from "@/hooks/use-ai-reports-count";
 import {
   Bell,
   Bot,
   Crown,
   GitBranch,
+  ClipboardList,
   HandHelping,
   LayoutDashboard,
   LayoutTemplate,
@@ -110,6 +112,7 @@ const navItems: NavItem[] = [
   { href: "/webhook-logs", labelKey: "webhookLogs", icon: Webhook },
   { href: "/flows", labelKey: "flows", icon: Workflow, beta: true },
   { href: "/agents", labelKey: "aiAgents", icon: Bot },
+  { href: "/laporan-ai", labelKey: "aiReports", icon: ClipboardList },
 ];
 
 const bottomNavItems = [
@@ -131,6 +134,7 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
   const totalUnread = useTotalUnread();
   const unreadNotifications = useUnreadNotifications();
   const handoffQueue = useHandoffQueueCount();
+  const aiReports = useAiReportsCount();
   // Only surface the account-name strip when it actually carries
   // information. A solo user's personal account is named after them
   // (the 017 signup trigger seeds it from `full_name`), so showing it
@@ -236,6 +240,8 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                 item.href === "/notifications" && unreadNotifications > 0;
               const showHandoffBadge =
                 item.href === "/butuh-cs" && handoffQueue > 0;
+              const showReportsBadge =
+                item.href === "/laporan-ai" && aiReports > 0;
 
               return (
                 <li key={item.href}>
@@ -271,6 +277,11 @@ export function Sidebar({ open = false, onClose }: SidebarProps) {
                     {showHandoffBadge && (
                       <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white">
                         {handoffQueue > 9 ? "9+" : handoffQueue}
+                      </span>
+                    )}
+                    {showReportsBadge && (
+                      <span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-destructive px-1 text-[10px] font-semibold text-white">
+                        {aiReports > 9 ? "9+" : aiReports}
                       </span>
                     )}
                     {showNotificationBadge && (
