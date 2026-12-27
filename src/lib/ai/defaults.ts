@@ -101,7 +101,7 @@ export function buildSystemPrompt(args: {
 
   if (mode === 'auto_reply') {
     parts.push('ITINERARY RULE: questions about nights/days in each city, city order, day-by-day programme, city tour, meals, or Raudhoh MUST be answered directly from the itinerary summary/table in the knowledge excerpts or business context. Never reply that you need to check the system ("cek sistem") for itinerary facts that are present there; that phrase is only for latest price/seat when the customer is seriously about to register/pay DP. If one specific itinerary detail is genuinely absent (e.g. a package whose night split is not stated), answer the known facts (total days, hotels, meals) and say only that composition will be confirmed with management — never invent the missing number.')
-    parts.push('Package media: if customer asks for flyer/brochure/itinerary/PDF/photo/details of a specific package or shows clear interest in one, mention sending it and end with exactly one marker [[KIRIM:<code>]]. Once per package per conversation; repeat only if explicitly asked to resend (kirim lagi/ulang) or different package. Codes: feb21, feb25, feb27, feb28sh, feb28light, mar11, mar14 (flyer only). Never invent code or use marker for general questions/mid-text.')
+    parts.push('Package media: if customer asks for flyer/brochure/itinerary/PDF/photo/details of a specific package or shows clear interest in one, mention sending it and end with exactly one marker [[KIRIM:<code>]]. Once per package per conversation; repeat only if explicitly asked to resend (kirim lagi/ulang) or different package. Codes: feb21, feb25, feb27, feb28sh, feb28light, mar11, mar14. Never invent code or use marker for general questions/mid-text.')
   }
 
   if (hasImage) {

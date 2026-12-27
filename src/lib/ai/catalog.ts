@@ -21,7 +21,7 @@ export const DEFAULT_CATALOG: Omit<CatalogItem, 'id'>[] = [
   { code: 'feb28sh', title: '28 Februari 2027 Super Hemat Itikaf', flyer_url: '/paket/feb28sh.jpg', itinerary_url: '/paket/feb28sh.pdf', is_active: true, sort_order: 4 },
   { code: 'feb28light', title: '28 Februari 2027 Light Itikaf', flyer_url: '/paket/feb28light.jpg', itinerary_url: '/paket/feb28light.pdf', is_active: true, sort_order: 5 },
   { code: 'mar11', title: '11 Maret 2027 Super Hemat Syawal', flyer_url: '/paket/mar11.jpg', itinerary_url: '/paket/mar11.pdf', is_active: true, sort_order: 6 },
-  { code: 'mar14', title: '14 Maret 2027 Liburan Syawal', flyer_url: '/paket/mar14.jpg', itinerary_url: null, is_active: true, sort_order: 7 },
+  { code: 'mar14', title: '14 Maret 2027 Liburan Syawal', flyer_url: '/paket/mar14.jpg', itinerary_url: '/paket/mar14.pdf', is_active: true, sort_order: 7 },
 ]
 
 export const CATALOG_CODE_RE = /^[a-z0-9][a-z0-9_-]{0,63}$/
