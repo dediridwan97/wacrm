@@ -27,6 +27,7 @@ import { format } from "date-fns";
 import { ReplyQuote } from "./reply-quote";
 import { MessageReactions } from "./message-reactions";
 import { LinkifyText } from "@/lib/inbox/linkify-text";
+import { catalogFlyerFallbackUrl } from "@/lib/inbox/catalog-media-fallback";
 import {
   MediaAudioBubble,
   MediaDocumentBubble,
@@ -193,11 +194,19 @@ function MessageContent({
         </p>
       );
 
-    case "image":
+    case "image": {
+      // Legacy catalog flyers were saved without media_url; recover the
+      // public preview from the caption instead of "Foto tidak tersedia".
+      const fallbackUrl = message.media_url
+        ? null
+        : catalogFlyerFallbackUrl(message.content_type, message.content_text);
+      const imageMessage = fallbackUrl
+        ? { ...message, media_url: fallbackUrl }
+        : message;
       return (
         <div>
-          {message.media_url ? (
-            <MediaImageBubble message={message} onOpen={openMedia} t={t} />
+          {imageMessage.media_url ? (
+            <MediaImageBubble message={imageMessage} onOpen={openMedia} t={t} />
           ) : (
             <MediaUnavailable label={t("photo")} t={t} />
           )}
@@ -208,6 +217,7 @@ function MessageContent({
           )}
         </div>
       );
+    }
 
     case "video":
       return (
