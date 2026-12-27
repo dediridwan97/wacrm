@@ -244,6 +244,10 @@ export async function engineSendMedia(
         row: {
           content_type: args.kind,
           content_text: args.caption ?? null,
+          // Persist the source link so the inbox can render the preview.
+          // Without this, outbound catalog flyers/PDFs showed
+          // "Foto tidak tersedia" even though WhatsApp delivered them.
+          media_url: args.link,
           message_id: waMessageId,
           status: 'sent',
         },
